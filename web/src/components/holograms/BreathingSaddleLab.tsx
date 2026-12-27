@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Play, Pause, RotateCcw } from 'lucide-react';
+import { ATLAS_PALETTE } from '../../engine/theme';
 
 interface BreathingSaddleLabProps {
   initialPreset?: string;
@@ -98,6 +99,7 @@ export const BreathingSaddleLab: React.FC<BreathingSaddleLabProps> = ({
   externalPaused = false,
 }) => {
   const defaultPreset = PRESETS.find((p) => p.id === initialPreset) ?? PRESETS[1];
+  const [activePresetId, setActivePresetId] = useState<string | null>(defaultPreset.id);
   const [tdc, setTdc] = useState(defaultPreset.tdc);
   const [tac, setTac] = useState(defaultPreset.tac);
   const [omega, setOmega] = useState(defaultPreset.omega);
@@ -138,6 +140,7 @@ export const BreathingSaddleLab: React.FC<BreathingSaddleLabProps> = ({
     if (!initialPreset) return;
     const match = PRESETS.find((p) => p.id === initialPreset);
     if (match) {
+      setActivePresetId(match.id);
       setTdc(match.tdc);
       setTac(match.tac);
       setOmega(match.omega);
@@ -280,7 +283,7 @@ export const BreathingSaddleLab: React.FC<BreathingSaddleLabProps> = ({
             ctx.stroke();
           }
 
-          // Optional Time-Averaged Ponderomotive Pseudopotential Bowl overlay (Violet!)
+          // Optional Time-Averaged Ponderomotive Pseudopotential Bowl overlay
           if (p.showPseudo && p.tac > 20) {
             const pseudoDepth = Math.min(0.65, ((kAC * kAC) / Math.max(1.5, 4 * p.omega * p.omega)) * 1.15);
             for (const rad of [0.35, 0.7, 1.0]) {
@@ -294,22 +297,46 @@ export const BreathingSaddleLab: React.FC<BreathingSaddleLabProps> = ({
                 if (i === 0) ctx.moveTo(pt.sx, pt.sy);
                 else ctx.lineTo(pt.sx, pt.sy);
               }
-              ctx.strokeStyle = 'rgba(91, 61, 245, 0.42)';
+              ctx.strokeStyle = 'rgba(63, 56, 184, 0.36)';
               ctx.setLineDash([4, 3]);
-              ctx.lineWidth = 1.4;
+              ctx.lineWidth = 1.3;
               ctx.stroke();
             }
             ctx.setLineDash([]);
           }
 
-          // Axis labels
-          const axLabel = projectIso(1.18, 0, surfZ(1, 0), cx, cy, scale);
-          const radLabel = projectIso(0, 1.18, surfZ(0, 1), cx, cy, scale);
-          ctx.font = '600 11px "IBM Plex Mono", monospace';
-          ctx.fillStyle = '#0e5862';
-          ctx.fillText(`Axial x (${txxNowE >= 0 ? 'HILL +' : 'VALLEY '}${txxNowE.toFixed(0)} E)`, axLabel.sx - 56, axLabel.sy + 14);
-          ctx.fillStyle = '#b86114';
-          ctx.fillText(`Radial r (${trrNowE >= 0 ? 'HILL +' : 'VALLEY '}${trrNowE.toFixed(0)} E)`, radLabel.sx - 68, radLabel.sy + 14);
+          // Helper for crisp collision-free pill labels on canvas
+          const drawCanvasTag = (text: string, x: number, y: number, color: string) => {
+            ctx.font = '600 10.5px "IBM Plex Mono", monospace';
+            const tw = ctx.measureText(text).width;
+            const px = Math.max(10, Math.min(cssW - tw - 22, x - tw / 2 - 7));
+            const py = Math.max(66, Math.min(cssH - 36, y - 11));
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+            ctx.strokeStyle = ATLAS_PALETTE.borderSubtle;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(px, py, tw + 14, 20, 5);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = color;
+            ctx.fillText(text, px + 7, py + 13.5);
+          };
+
+          // Axis labels positioned cleanly outside saddle rim
+          const axLabel = projectIso(1.26, -0.18, surfZ(1, 0) - 0.16, cx, cy, scale);
+          const radLabel = projectIso(-0.18, 1.26, surfZ(0, 1) - 0.16, cx, cy, scale);
+          drawCanvasTag(
+            `Axial x · ${txxNowE >= 0 ? 'HILL +' : 'VALLEY '}${txxNowE.toFixed(0)} E`,
+            axLabel.sx,
+            axLabel.sy + 14,
+            ATLAS_PALETTE.atlas,
+          );
+          drawCanvasTag(
+            `Radial r · ${trrNowE >= 0 ? 'HILL +' : 'VALLEY '}${trrNowE.toFixed(0)} E`,
+            radLabel.sx,
+            radLabel.sy + 14,
+            ATLAS_PALETTE.dominator,
+          );
 
           // Draw marble trajectory trail
           if (st.trail.length > 1) {
@@ -319,7 +346,7 @@ export const BreathingSaddleLab: React.FC<BreathingSaddleLabProps> = ({
               if (idx === 0) ctx.moveTo(p2.sx, p2.sy);
               else ctx.lineTo(p2.sx, p2.sy);
             });
-            ctx.strokeStyle = st.spilled ? 'rgba(184, 58, 58, 0.7)' : 'rgba(91, 61, 245, 0.68)';
+            ctx.strokeStyle = st.spilled ? 'rgba(153, 35, 35, 0.72)' : 'rgba(63, 56, 184, 0.72)';
             ctx.lineWidth = 2;
             ctx.stroke();
           }
@@ -330,36 +357,44 @@ export const BreathingSaddleLab: React.FC<BreathingSaddleLabProps> = ({
           const shadowPt = projectIso(st.x, st.r, -0.48, cx, cy, scale);
           ctx.beginPath();
           ctx.ellipse(shadowPt.sx, shadowPt.sy, 7, 3.5, 0, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(21, 25, 31, 0.16)';
+          ctx.fillStyle = 'rgba(20, 25, 30, 0.16)';
           ctx.fill();
 
           ctx.beginPath();
-          ctx.arc(mPt.sx, mPt.sy, 8.5, 0, Math.PI * 2);
-          ctx.fillStyle = st.spilled ? '#b83a3a' : '#5b3df5';
+          ctx.arc(mPt.sx, mPt.sy, 8.2, 0, Math.PI * 2);
+          ctx.fillStyle = st.spilled ? ATLAS_PALETTE.crimsonAccent : ATLAS_PALETTE.critical;
           ctx.fill();
-          ctx.strokeStyle = '#ffffff';
+          ctx.strokeStyle = ATLAS_PALETTE.bgSurface;
           ctx.lineWidth = 2;
           ctx.stroke();
 
-          // Live Laplace Invariant Badge top-left of canvas
-          ctx.fillStyle = 'rgba(255,255,255,0.92)';
-          ctx.strokeStyle = '#d1cdc1';
+          // Live Laplace Invariant Badge top-left of canvas (measured dynamically so text never overflows)
+          const invHead = 'LAPLACE LOCK: Tr(T) = T_xx + 2·T_rr = 0.0 E';
+          const invSub = `T_xx=${txxNowE.toFixed(0).padStart(4)} E   T_rr=${trrNowE.toFixed(0).padStart(4)} E`;
+          ctx.font = '700 10.5px "IBM Plex Mono", monospace';
+          const headW = ctx.measureText(invHead).width;
+          ctx.font = '500 10.5px "IBM Plex Mono", monospace';
+          const subW = ctx.measureText(invSub).width;
+          const badgeW = Math.ceil(Math.max(headW, subW)) + 20;
+
+          ctx.fillStyle = ATLAS_PALETTE.bgSurface;
+          ctx.strokeStyle = ATLAS_PALETTE.borderDefault;
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.roundRect(12, 12, 232, 46, 7);
+          ctx.roundRect(12, 12, badgeW, 46, 7);
           ctx.fill();
           ctx.stroke();
           ctx.font = '700 10.5px "IBM Plex Mono", monospace';
-          ctx.fillStyle = '#0e5862';
-          ctx.fillText(`LAPLACE LOCK: Tr(T) = T_xx + 2·T_rr = 0.0 E`, 21, 30);
+          ctx.fillStyle = ATLAS_PALETTE.atlas;
+          ctx.fillText(invHead, 21, 30);
           ctx.font = '500 10.5px "IBM Plex Mono", monospace';
-          ctx.fillStyle = '#495360';
-          ctx.fillText(`T_xx=${txxNowE.toFixed(0).padStart(4)} E   T_rr=${trrNowE.toFixed(0).padStart(4)} E`, 21, 47);
+          ctx.fillStyle = ATLAS_PALETTE.inkSecondary;
+          ctx.fillText(invSub, 21, 47);
 
           // Interactive hint bottom-right
           ctx.font = '500 10.5px "IBM Plex Sans", sans-serif';
-          ctx.fillStyle = '#76808f';
-          ctx.fillText('Click anywhere on saddle to drop marble', cssW - 216, cssH - 12);
+          ctx.fillStyle = ATLAS_PALETTE.inkMuted;
+          ctx.fillText('Click anywhere on saddle to drop marble', cssW - 218, cssH - 12);
 
           ctx.restore();
         }
@@ -380,7 +415,6 @@ export const BreathingSaddleLab: React.FC<BreathingSaddleLabProps> = ({
     const cx = rect.width * 0.5;
     const cy = rect.height * 0.54;
     const scale = Math.min(rect.width * 0.24, rect.height * 0.42);
-    // Approximate inverse isometric mapping into [-0.85, 0.85]^2
     const u = (mx - cx) / (0.88 * scale);
     const v = (my - cy) / (0.44 * scale);
     const x0 = Math.max(-0.85, Math.min(0.85, 0.5 * (u + v)));
@@ -389,6 +423,7 @@ export const BreathingSaddleLab: React.FC<BreathingSaddleLabProps> = ({
   };
 
   const applyPreset = (p: PresetConfig) => {
+    setActivePresetId(p.id);
     setTdc(p.tdc);
     setTac(p.tac);
     setOmega(p.omega);
@@ -400,17 +435,21 @@ export const BreathingSaddleLab: React.FC<BreathingSaddleLabProps> = ({
 
   return (
     <div className="holo-lab">
-      <div className="holo-presets">
-        {PRESETS.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            className="circuit-chip"
-            onClick={() => applyPreset(p)}
-          >
-            {p.label}
-          </button>
-        ))}
+      <div className="holo-presets" role="group" aria-label="Physics regime presets">
+        {PRESETS.map((p) => {
+          const isActive = activePresetId === p.id;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              aria-pressed={isActive}
+              className={`holo-preset-btn ${isActive ? 'active' : ''}`}
+              onClick={() => applyPreset(p)}
+            >
+              {p.label}
+            </button>
+          );
+        })}
       </div>
 
       <div className="holo-stage">
@@ -432,7 +471,7 @@ export const BreathingSaddleLab: React.FC<BreathingSaddleLabProps> = ({
             </div>
             <div className={`holo-metric ${mathieuQ > 0.908 ? 'bad' : 'neutral'}`}>
               <span>Mathieu q</span>
-              <strong>{tac < 1 ? '0.00 (DC)' : `${mathieuQ.toFixed(2)} ${mathieuQ > 0.908 ? '> 0.91!' : '< 0.91'}`}</strong>
+              <strong>{tac < 1 ? '0.00 (DC)' : `${mathieuQ.toFixed(2)} ${mathieuQ > 0.908 ? '> 0.91' : '< 0.91'}`}</strong>
             </div>
             <div className="holo-metric neutral">
               <span>RMS Tide</span>
@@ -456,6 +495,7 @@ export const BreathingSaddleLab: React.FC<BreathingSaddleLabProps> = ({
               step={2}
               value={tdc}
               onChange={(e) => {
+                setActivePresetId(null);
                 setTdc(Number(e.target.value));
                 setActiveCaption('Static DC bias tilts one axis into a valley and the other into a cliff (Earnshaw).');
               }}
@@ -473,7 +513,10 @@ export const BreathingSaddleLab: React.FC<BreathingSaddleLabProps> = ({
               max={420}
               step={4}
               value={tac}
-              onChange={(e) => setTac(Number(e.target.value))}
+              onChange={(e) => {
+                setActivePresetId(null);
+                setTac(Number(e.target.value));
+              }}
             />
           </label>
 
@@ -488,20 +531,25 @@ export const BreathingSaddleLab: React.FC<BreathingSaddleLabProps> = ({
               max={5.2}
               step={0.05}
               value={omega}
-              onChange={(e) => setOmega(Number(e.target.value))}
+              onChange={(e) => {
+                setActivePresetId(null);
+                setOmega(Number(e.target.value));
+              }}
             />
           </label>
 
           <div className="holo-row">
-            <span style={{ fontSize: 11.5, color: 'var(--ink-secondary)', fontWeight: 500 }}>Duty Cycle</span>
-            <div className="segmented" style={{ padding: 1 }}>
+            <span className="holo-row-label">Duty Cycle</span>
+            <div className="segmented segmented-compact">
               {(['sine', 'pulse50', 'pulse25'] as DutyMode[]).map((d) => (
                 <button
                   key={d}
                   type="button"
                   className={`seg-btn ${duty === d ? 'active' : ''}`}
-                  style={{ height: 22, padding: '0 8px', fontSize: 11 }}
-                  onClick={() => setDuty(d)}
+                  onClick={() => {
+                    setActivePresetId(null);
+                    setDuty(d);
+                  }}
                 >
                   {d === 'sine' ? '100% Sine' : d === 'pulse50' ? '50% Quiet' : '25% Spill'}
                 </button>
@@ -521,11 +569,11 @@ export const BreathingSaddleLab: React.FC<BreathingSaddleLabProps> = ({
           <div className="holo-btn-row">
             <button type="button" className="tool-btn" onClick={() => setPaused((v) => !v)}>
               {paused ? <Play size={12.5} /> : <Pause size={12.5} />}
-              {paused ? 'Resume' : 'Pause'}
+              <span>{paused ? 'Resume' : 'Pause'}</span>
             </button>
             <button type="button" className="tool-btn primary" onClick={() => resetMarble()}>
               <RotateCcw size={12.5} />
-              Drop Marble
+              <span>Drop Marble</span>
             </button>
           </div>
         </div>

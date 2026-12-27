@@ -13,10 +13,7 @@ export const SitemapModal: React.FC<SitemapModalProps> = ({ doc, onClose, onNoti
   const [tab, setTab] = useState<'xml' | 'json'>('xml');
 
   const xmlText = useMemo(() => serializeSitemapXml(doc), [doc]);
-  const jsonText = useMemo(() => {
-    const slim = { ...doc, sources: `{ ${Object.keys(doc.sources).length} embedded source files }` };
-    return JSON.stringify(doc, null, 2);
-  }, [doc]);
+  const jsonText = useMemo(() => JSON.stringify(doc, null, 2), [doc]);
 
   const activeText = tab === 'xml' ? xmlText : jsonText;
 
@@ -47,8 +44,8 @@ export const SitemapModal: React.FC<SitemapModalProps> = ({ doc, onClose, onNoti
     <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="Sitemap Ontology">
       <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <h2 className="modal-title">Canonical Sitemap Ontology — {doc.meta.name}</h2>
+          <div className="modal-header-left">
+            <h2 className="modal-title">X-Ray IR v1 Export — {doc.meta.name}</h2>
             <div className="segmented">
               <button
                 type="button"
@@ -67,7 +64,7 @@ export const SitemapModal: React.FC<SitemapModalProps> = ({ doc, onClose, onNoti
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="modal-header-actions">
             <button type="button" className="tool-btn" onClick={handleCopy}>
               <Copy size={13} /> Copy
             </button>
@@ -81,10 +78,10 @@ export const SitemapModal: React.FC<SitemapModalProps> = ({ doc, onClose, onNoti
         </div>
 
         <div className="modal-body">
-          <p style={{ margin: 0, fontSize: 12.5, color: 'var(--ink-secondary)' }}>
-            This 100% deterministic ontology nests every component (<code>workspace → package → file → type → callable</code>),
-            separates typed actuation <code>&lt;joints&gt;</code>, and records every auto-discovered <code>&lt;circuit&gt;</code>{' '}
-            and its bottom-up <code>&lt;walk-back-reading-order&gt;</code>. Any external extractor emitting this schema works in X-Ray.
+          <p className="modal-desc">
+            Deterministic X-Ray IR v1 snapshot nesting every layer, concept, and section alongside weighted{' '}
+            <code>&lt;joints&gt;</code>, discovered <code>&lt;circuit&gt;</code> paths, and bottom-up{' '}
+            <code>&lt;walk-back-reading-order&gt;</code>.
           </p>
           <pre className="xml-pre">{activeText}</pre>
         </div>

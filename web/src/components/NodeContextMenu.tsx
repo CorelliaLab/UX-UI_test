@@ -9,7 +9,7 @@ import {
   FolderInput,
   GitMerge,
   Link2,
-  Sparkles,
+  Orbit,
 } from 'lucide-react';
 import type { HologramDef, HologramId, KGExtras, XRayDocument, XRayNode } from '../types/xray';
 import { canDrillInto, isDescendantOrSelf } from '../engine/graphView';
@@ -46,7 +46,7 @@ export const NodeContextMenu: React.FC<NodeContextMenuProps> = ({
   onCopyNodePack,
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState({ left: x, top: y });
+  const [pos, setPos] = useState({ left: x, top: y, origin: 'top left' });
   const [expandedPanel, setExpandedPanel] = useState<'joints' | 'sources' | null>(null);
 
   const conceptId = resolveConceptId(node);
@@ -98,7 +98,9 @@ export const NodeContextMenu: React.FC<NodeContextMenuProps> = ({
     const margin = 12;
     const clampedLeft = Math.max(margin, Math.min(x, window.innerWidth - rect.width - margin));
     const clampedTop = Math.max(margin, Math.min(y, window.innerHeight - rect.height - margin));
-    setPos({ left: clampedLeft, top: clampedTop });
+    const originX = clampedLeft < x - 20 ? 'right' : 'left';
+    const originY = clampedTop < y - 20 ? 'bottom' : 'top';
+    setPos({ left: clampedLeft, top: clampedTop, origin: `${originY} ${originX}` });
   }, [x, y, expandedPanel]);
 
   useEffect(() => {
@@ -131,7 +133,7 @@ export const NodeContextMenu: React.FC<NodeContextMenuProps> = ({
     if (node.tags.includes('rusty-review')) return 'L3 · Rusty Review';
     const layerTag = node.tags.find((t) => t.startsWith('layer:'));
     if (layerTag) return `L${layerTag.slice(6)} · Concept`;
-    return node.kind;
+    return node.kind === 'package' ? 'Layer' : 'Section';
   })();
 
   return (
@@ -141,7 +143,7 @@ export const NodeContextMenu: React.FC<NodeContextMenuProps> = ({
       className="ctx-menu"
       role="menu"
       aria-label={`Actions for ${node.name}`}
-      style={{ left: pos.left, top: pos.top }}
+      style={{ left: pos.left, top: pos.top, transformOrigin: pos.origin }}
       onContextMenu={(e) => e.preventDefault()}
     >
       <div className="ctx-header">
@@ -168,7 +170,7 @@ export const NodeContextMenu: React.FC<NodeContextMenuProps> = ({
               onClose();
             }}
           >
-            <Sparkles size={13.5} />
+            <Orbit size={13.5} strokeWidth={1.9} />
             <span className="ctx-item-label">Hologram: {linkedHologram.title}</span>
           </button>
         )}

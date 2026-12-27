@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUpRight, Eye, Sparkles, X } from 'lucide-react';
+import { ArrowUpRight, Eye, Orbit, X } from 'lucide-react';
 import type { HologramDef, HologramId, KGExtras } from '../types/xray';
 import { BreathingSaddleLab } from './holograms/BreathingSaddleLab';
 import { PhaseSpaceCloudLab } from './holograms/PhaseSpaceCloudLab';
@@ -47,8 +47,8 @@ export const HologramModal: React.FC<HologramModalProps> = ({
         <div className="holo-modal-header">
           <div className="holo-modal-title-row">
             <div className="holo-brand-badge">
-              <Sparkles size={14} />
-              Intuition Holograms
+              <Orbit size={15} strokeWidth={2} />
+              <span>Intuition Holograms</span>
             </div>
             <div className="holo-tabs" role="tablist" aria-label="Choose intuition sculpture">
               {extras.holograms.map((h, idx) => (
@@ -62,7 +62,7 @@ export const HologramModal: React.FC<HologramModalProps> = ({
                   onClick={() => onSelectHologram(h.id)}
                 >
                   <span className="holo-tab-num">{idx + 1}</span>
-                  {h.title}
+                  <span>{h.title}</span>
                 </button>
               ))}
             </div>
@@ -72,10 +72,10 @@ export const HologramModal: React.FC<HologramModalProps> = ({
                 type="button"
                 className="tool-btn holo-peek-btn"
                 onClick={onMinimize}
-                title="Bookmark & minimize this Hologram so you can peek at the map and notes underneath without losing your lab state"
+                title="Bookmark and minimize this Hologram so you can peek at the map underneath without losing simulation state"
               >
                 <Eye size={13} />
-                Peek Map
+                <span>Peek Map</span>
               </button>
               <button
                 id="close-hologram-modal-btn"
@@ -114,7 +114,7 @@ export const HologramModal: React.FC<HologramModalProps> = ({
 
         <div className="holo-concepts-footer">
           <span className="holo-footer-label">
-            Attached Concepts ({activeHolo.conceptIds.length} nodes collapsed into this sculpture — click any concept to peek underneath while keeping this Hologram bookmarked):
+            Attached concepts ({activeHolo.conceptIds.length}) — click any chip to peek underneath while keeping this lab bookmarked:
           </span>
           <div className="holo-concept-chips">
             {activeHolo.conceptIds.map((cid) => {
@@ -127,7 +127,7 @@ export const HologramModal: React.FC<HologramModalProps> = ({
                   type="button"
                   className={`holo-concept-chip ${isFocused ? 'focused' : ''}`}
                   onClick={() => onJumpToConcept(cid)}
-                  title={`Peek at "${info.name}" in the Schematic & Inspector (you can return straight back to this Hologram)`}
+                  title={`Peek at "${info.name}" in the Schematic and Inspector`}
                 >
                   <span>{info.name}</span>
                   <ArrowUpRight size={11} />

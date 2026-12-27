@@ -1,18 +1,14 @@
 import React, { useMemo } from 'react';
 import {
-  Box,
   ChevronDown,
   ChevronRight,
-  Database,
-  FileCode2,
-  Folder,
-  FolderOpen,
-  FunctionSquare,
+  FileText,
+  Layers,
   Search,
   X,
 } from 'lucide-react';
 import type { XRayDocument, XRayNode } from '../types/xray';
-import { canDrillInto } from '../engine/graphView';
+import { canDrillInto, getDepthColor } from '../engine/graphView';
 
 interface ExplorerPaneProps {
   doc: XRayDocument;
@@ -35,21 +31,28 @@ interface ExplorerPaneProps {
   scrollContainerRef: React.RefObject<HTMLDivElement>;
 }
 
-function renderKindIcon(node: XRayNode, isOpen: boolean) {
-  switch (node.kind) {
-    case 'package':
-      return isOpen ? <FolderOpen size={14} /> : <Folder size={14} />;
-    case 'file':
-      return <FileCode2 size={13.5} />;
-    case 'type':
-      return <Box size={13} />;
-    case 'callable':
-      return <FunctionSquare size={13} />;
-    case 'state':
-      return <Database size={12.5} />;
-    default:
-      return <FolderOpen size={14} />;
+function renderKindMarker(node: XRayNode) {
+  if (node.kind === 'package') {
+    return (
+      <span className="tree-icon package" aria-hidden="true">
+        <Layers size={13} strokeWidth={1.85} />
+      </span>
+    );
   }
+  if (node.kind === 'file') {
+    return (
+      <span
+        className="tree-depth-dot"
+        style={{ background: getDepthColor(node.metrics.depth) }}
+        aria-hidden="true"
+      />
+    );
+  }
+  return (
+    <span className="tree-icon section" aria-hidden="true">
+      <FileText size={11.5} strokeWidth={1.8} />
+    </span>
+  );
 }
 
 export const ExplorerPane: React.FC<ExplorerPaneProps> = ({
@@ -126,19 +129,20 @@ export const ExplorerPane: React.FC<ExplorerPaneProps> = ({
   }, [doc.rootId, nodeMap, expandedIds, matchingIds]);
 
   return (
-    <aside className="explorer-pane" aria-label="Sitemap Ontology Explorer">
+    <aside className="explorer-pane" aria-label="Concept Sitemap Explorer">
       <div className="pane-header">
         <div className="pane-title-row">
           <span className="pane-eyebrow">Concept Sitemap</span>
-          <span className="pane-stat">{doc.meta.language}</span>
+          <span className="pane-stat">{doc.meta.stats.files} concepts</span>
         </div>
         <div className="search-box">
-          <Search size={13} />
+          <Search size={13} aria-hidden="true" />
           <input
             id="explorer-search"
             className="search-input"
             type="text"
-            placeholder="Filter concepts, layers, notes..."
+            placeholder="Filter concepts or layers…"
+            aria-label="Filter concepts or layers"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
           />
@@ -179,6 +183,7 @@ export const ExplorerPane: React.FC<ExplorerPaneProps> = ({
               aria-expanded={hasChildren ? isExpanded : undefined}
               className={[
                 'tree-row',
+                node.kind === 'package' ? 'is-layer' : '',
                 isSelected ? 'selected' : '',
                 isHovered && !isSelected ? 'hovered-sync' : '',
                 isCircuitMember ? (isCriticalPathActive ? 'critical-member' : 'circuit-member') : '',
@@ -186,7 +191,7 @@ export const ExplorerPane: React.FC<ExplorerPaneProps> = ({
               ]
                 .filter(Boolean)
                 .join(' ')}
-              style={{ paddingLeft: `${8 + depth * 15}px` }}
+              style={{ paddingLeft: `${8 + depth * 12}px` }}
               onClick={() => onSelectNode(node.id)}
               onDoubleClick={() => {
                 if (canDrillInto(node, nodeMap)) {
@@ -211,36 +216,44 @@ export const ExplorerPane: React.FC<ExplorerPaneProps> = ({
                     onToggleExpand(node.id);
                   }}
                 >
-                  {isExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                  {isExpanded ? <ChevronDown size={12.5} /> : <ChevronRight size={12.5} />}
                 </button>
               ) : (
                 <span className="tree-spacer" />
               )}
 
-              <span className={`tree-icon ${node.kind}`}>{renderKindIcon(node, isExpanded)}</span>
-              <span className="tree-label">{node.name}</span>
+              {renderKindMarker(node)}
+              <span className="tree-label" title={node.name}>
+                {node.name}
+              </span>
 
               {stepNum !== undefined && !isTethered ? (
                 <span
-                  className={`tree-badge ${isCriticalPathActive ? 'step-critical' : 'step'}`}
+                  className={`tree-badge ${isCriticalPathActive ? 'step-critical' : 'step'} ${isSelected ? 'is-selected' : ''}`}
                 >
                   {stepNum}
                 </span>
+              ) : !isTethered && node.kind === 'package' ? (
+                <span className="tree-badge metric">{node.childrenIds.length}</span>
               ) : !isTethered && node.isDominator ? (
-                <span className="tree-badge dom">
-                  spine
-                </span>
+                <span className="tree-badge dom">spine</span>
               ) : !isTethered && node.metrics.fanIn > 0 ? (
-                <span className="tree-badge metric">
-                  {node.metrics.fanIn}
-                </span>
+                <span className="tree-badge metric">{node.metrics.fanIn}</span>
               ) : null}
             </div>
           );
         })}
+
         {rows.length === 0 && (
-          <div style={{ padding: '20px 12px', color: 'var(--ink-muted)', fontSize: 12 }}>
-            No bones match "{searchQuery}".
+          <div className="empty-state-box">
+            <p>No concepts match &ldquo;{searchQuery}&rdquo;.</p>
+            <button
+              type="button"
+              className="tool-btn tool-btn-xs"
+              onClick={() => onSearchChange('')}
+            >
+              Clear filter
+            </button>
           </div>
         )}
       </div>

@@ -1,4 +1,5 @@
 import type { PrimarySource } from '../types/xray';
+import { ATLAS_PALETTE } from './theme';
 
 function escapeHtml(raw: string): string {
   return raw
@@ -24,7 +25,7 @@ function renderInline(text: string): string {
   return html;
 }
 
-function markdownToHtml(md: string): string {
+export function markdownToHtml(md: string): string {
   const lines = md.split(/\r?\n/);
   const out: string[] = [];
   let inList = false;
@@ -124,74 +125,80 @@ export function openMarkdownInNewTab(
   <style>
     :root {
       color-scheme: light;
-      --paper: #f8f7f3;
-      --surface: #ffffff;
-      --ink: #15191f;
-      --muted: #5a6575;
-      --accent: #0e5862;
-      --violet: #5b3df5;
-      --border: #e5e2d9;
+      --paper: ${ATLAS_PALETTE.bgCanvas};
+      --surface: ${ATLAS_PALETTE.bgSurface};
+      --recessed: ${ATLAS_PALETTE.bgRecessed};
+      --ink: ${ATLAS_PALETTE.inkPrimary};
+      --secondary: ${ATLAS_PALETTE.inkSecondary};
+      --muted: ${ATLAS_PALETTE.inkMuted};
+      --accent: ${ATLAS_PALETTE.atlas};
+      --accent-soft: ${ATLAS_PALETTE.atlasSoft};
+      --critical: ${ATLAS_PALETTE.critical};
+      --critical-soft: ${ATLAS_PALETTE.criticalSoft};
+      --critical-deep: ${ATLAS_PALETTE.criticalDeep};
+      --border: ${ATLAS_PALETTE.borderSubtle};
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 36px 20px 64px;
+      padding: 40px 20px 72px;
       background: var(--paper);
       color: var(--ink);
-      font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
     }
     article {
-      max-width: 780px;
+      max-width: 720px;
       margin: 0 auto;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 36px 42px;
-      box-shadow: 0 8px 28px rgba(21, 25, 31, 0.06);
+      border-radius: 10px;
+      padding: 36px 44px;
     }
     .meta-bar {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
+      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
       color: var(--muted);
       padding-bottom: 14px;
-      margin-bottom: 20px;
+      margin-bottom: 22px;
       border-bottom: 1px solid var(--border);
     }
-    h1 { margin: 0 0 16px; font-size: 26px; line-height: 1.25; color: var(--ink); }
-    h2 { margin: 28px 0 10px; font-size: 17px; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 5px; }
-    h3 { margin: 20px 0 8px; font-size: 15px; color: var(--ink); }
-    p { margin: 10px 0; font-size: 15px; }
-    ul { margin: 10px 0 14px; padding-left: 22px; }
-    li { margin: 6px 0; font-size: 15px; }
+    h1 { margin: 0 0 16px; font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; color: var(--ink); }
+    h2 { margin: 28px 0 10px; font-size: 15.5px; font-weight: 600; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    h3 { margin: 20px 0 8px; font-size: 14.5px; color: var(--ink); }
+    p { margin: 10px 0; font-size: 14.5px; color: var(--secondary); max-width: 65ch; }
+    ul { margin: 10px 0 14px; padding-left: 20px; }
+    li { margin: 6px 0; font-size: 14.5px; color: var(--secondary); max-width: 65ch; }
     blockquote {
       margin: 14px 0 20px;
       padding: 12px 16px;
-      background: #f2f6f6;
-      border-left: 4px solid var(--accent);
-      border-radius: 0 8px 8px 0;
-      color: #26353d;
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--ink);
     }
-    blockquote p { margin: 4px 0; font-size: 14.5px; }
+    blockquote p { margin: 4px 0; font-size: 14px; color: var(--ink); }
     code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.9em;
-      background: #efede6;
+      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88em;
+      background: var(--recessed);
       padding: 1.5px 5px;
       border-radius: 4px;
-      color: #1c2730;
+      color: var(--ink);
     }
-    a { color: var(--violet); text-decoration: none; }
+    a { color: var(--critical); text-decoration: none; text-underline-offset: 2px; }
     a:hover { text-decoration: underline; }
-    .sources { margin-top: 28px; }
+    .sources { margin-top: 32px; }
     .badge {
       display: inline-block;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
+      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      font-weight: 600;
       padding: 1px 6px;
       border-radius: 4px;
-      background: #eeebff;
-      color: #4328c9;
+      background: var(--critical-soft);
+      color: var(--critical-deep);
       margin-right: 6px;
     }
   </style>

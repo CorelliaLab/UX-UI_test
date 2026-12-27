@@ -2,9 +2,9 @@ import React from 'react';
 import {
   Code2,
   GitBranch,
+  Orbit,
   ScanEye,
   Share2,
-  Sparkles,
   Table2,
   Workflow,
 } from 'lucide-react';
@@ -52,21 +52,23 @@ export const TopBar: React.FC<TopBarProps> = ({
       <div className="topbar-left">
         <div className="brand">
           <div className="brand-mark" aria-hidden="true">
-            <ScanEye size={16} strokeWidth={2.2} />
+            <ScanEye size={15} strokeWidth={2.2} />
           </div>
           <h1 className="brand-title">X-Ray</h1>
         </div>
 
         {doc && (
-          <span className="pane-stat" title="Knowledge map structural summary">
-            {doc.meta.stats.files} concepts · {doc.meta.stats.nodes} bones · {doc.meta.stats.edges} joints
+          <span className="topbar-stat" title="Knowledge map structural summary">
+            <span>{doc.meta.stats.files} concepts</span>
+            <span className="stat-sep" aria-hidden="true">/</span>
+            <span>{doc.meta.stats.edges} links</span>
           </span>
         )}
       </div>
 
-      {/* Primary View Switcher (Schematic | Catalog) + Prominent Action Buttons (Holograms, Export XML) */}
+      {/* Primary View Switcher (Schematic | Catalog) + Standalone Action Buttons (Holograms, Export XML) */}
       <div className="topbar-center">
-        <div className="primary-views-bar" role="tablist" aria-label="Map view">
+        <div className="primary-views-bar" role="tablist" aria-label="Workspace view">
           <button
             id="mode-schematic"
             type="button"
@@ -74,9 +76,9 @@ export const TopBar: React.FC<TopBarProps> = ({
             aria-selected={isSchematicActive}
             className={`view-tab ${isSchematicActive ? 'active' : ''}`}
             onClick={() => onChangeViewMode('schematic')}
-            title="ELK Layered educational schematic flowing left-to-right from Foundations → Horizon"
+            title="ELK Layered educational schematic flowing left-to-right from Foundations to Horizon"
           >
-            <Workflow size={14} />
+            <Workflow size={14} strokeWidth={1.85} />
             <span>Schematic</span>
           </button>
 
@@ -89,38 +91,40 @@ export const TopBar: React.FC<TopBarProps> = ({
             onClick={() => onChangeViewMode('list')}
             title="Sortable concept catalog and structural metrics table"
           >
-            <Table2 size={14} />
+            <Table2 size={14} strokeWidth={1.85} />
             <span>Catalog</span>
           </button>
         </div>
 
-        <button
-          id="open-holograms-btn"
-          type="button"
-          className={`major-action-btn major-action-hologram ${isHologramActive ? 'active' : ''} ${isHologramMinimized ? 'minimized' : ''}`}
-          onClick={onOpenHolograms}
-          title={
-            isHologramMinimized
-              ? 'Resume your paused Intuition Hologram right where you left off'
-              : 'Open the interactive Intuition Holograms collapsing this knowledge map into 3 physical sculptures'
-          }
-        >
-          <Sparkles size={14} />
-          <span>Holograms</span>
-          <span className="view-tab-count">{hologramCount}</span>
-          {isHologramMinimized && <span className="view-tab-dot" aria-label="Hologram paused" />}
-        </button>
+        <div className="topbar-actions">
+          <button
+            id="open-holograms-btn"
+            type="button"
+            className={`major-action-btn major-action-hologram ${isHologramActive ? 'active' : ''} ${isHologramMinimized ? 'minimized' : ''}`}
+            onClick={onOpenHolograms}
+            title={
+              isHologramMinimized
+                ? 'Resume your paused Intuition Hologram right where you left off'
+                : 'Open interactive Intuition Holograms collapsing this knowledge map into 3 physical sculptures'
+            }
+          >
+            <Orbit size={14} strokeWidth={1.9} />
+            <span>Holograms</span>
+            <span className="view-tab-count">{hologramCount}</span>
+            {isHologramMinimized && <span className="view-tab-dot" aria-label="Hologram paused" />}
+          </button>
 
-        <button
-          id="open-xml-btn"
-          type="button"
-          className={`major-action-btn major-action-xml ${xmlModalOpen ? 'active' : ''}`}
-          onClick={onOpenXmlModal}
-          title="Inspect & export the canonical X-Ray IR v1 XML / JSON Sitemap"
-        >
-          <Code2 size={14} />
-          <span>Export XML</span>
-        </button>
+          <button
+            id="open-xml-btn"
+            type="button"
+            className={`major-action-btn major-action-xml ${xmlModalOpen ? 'active' : ''}`}
+            onClick={onOpenXmlModal}
+            title="Inspect and export the canonical X-Ray IR v1 XML / JSON Sitemap"
+          >
+            <Code2 size={14} strokeWidth={1.85} />
+            <span>Export XML</span>
+          </button>
+        </div>
       </div>
 
       {/* Secondary Map Overlay Toggles */}
@@ -130,25 +134,27 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           id="toggle-tethers-btn"
           type="button"
+          aria-pressed={tethersEnabled}
           className={`overlay-toggle ${tethersEnabled ? 'active-signal' : ''}`}
           onClick={onToggleTethers}
           title="Toggle Altium-style numbered leader arrows linking Sitemap concepts to Schematic nodes (Hotkey: T)"
         >
-          <Share2 size={12.5} />
-          Tethers
-          <span className="kbd">T</span>
+          <Share2 size={12.5} strokeWidth={1.9} />
+          <span>Tethers</span>
+          <kbd className="kbd">T</kbd>
         </button>
 
         <button
           id="toggle-dominators-btn"
           type="button"
+          aria-pressed={highlightDominators}
           className={`overlay-toggle ${highlightDominators ? 'active-dominator' : ''}`}
           onClick={onToggleDominators}
           title="Highlight mandatory Dominator Spine choke-points (Hotkey: D)"
         >
-          <GitBranch size={12.5} />
-          Spine
-          <span className="kbd">D</span>
+          <GitBranch size={12.5} strokeWidth={1.9} />
+          <span>Spine</span>
+          <kbd className="kbd">D</kbd>
         </button>
       </div>
     </header>

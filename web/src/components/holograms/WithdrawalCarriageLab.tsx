@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ATLAS_PALETTE } from '../../engine/theme';
 
 interface WithdrawalCarriageLabProps {
   initialPreset?: string;
@@ -90,6 +91,7 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
   externalPaused = false,
 }) => {
   const start = PRESETS.find((p) => p.id === initialPreset) ?? PRESETS[2];
+  const [activePresetId, setActivePresetId] = useState<string | null>(start.id);
   const [mode, setMode] = useState<WithdrawMode>(start.mode);
   const [distanceM, setDistanceM] = useState(start.distanceM);
   const [speedMs, setSpeedMs] = useState(start.speedMs);
@@ -102,6 +104,7 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
   useEffect(() => {
     const match = PRESETS.find((p) => p.id === initialPreset);
     if (match) {
+      setActivePresetId(match.id);
       setMode(match.mode);
       setDistanceM(match.distanceM);
       setSpeedMs(match.speedMs);
@@ -243,7 +246,7 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
     const particleX = cssW * 0.56;
 
     // Subtle divider between top track & bottom impulse chart
-    ctx.strokeStyle = '#e5e2d9';
+    ctx.strokeStyle = ATLAS_PALETTE.borderSubtle;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(14, cssH * 0.52);
@@ -251,7 +254,7 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
     ctx.stroke();
 
     // Track rail
-    ctx.strokeStyle = '#d1cdc1';
+    ctx.strokeStyle = ATLAS_PALETTE.borderDefault;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(28, trackY);
@@ -259,22 +262,21 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
     ctx.stroke();
 
     // ±10 mm delivery target zone around particle
-    ctx.fillStyle = physics.passPull && physics.pass24h ? 'rgba(26, 155, 75, 0.10)' : 'rgba(184, 58, 58, 0.09)';
+    ctx.fillStyle = physics.passPull && physics.pass24h ? 'rgba(21, 122, 71, 0.10)' : 'rgba(153, 35, 35, 0.09)';
     ctx.fillRect(particleX - 24, trackY - 38, 48, 76);
-    ctx.strokeStyle = physics.passPull && physics.pass24h ? 'rgba(26, 155, 75, 0.45)' : 'rgba(184, 58, 58, 0.45)';
+    ctx.strokeStyle = physics.passPull && physics.pass24h ? 'rgba(21, 122, 71, 0.45)' : 'rgba(153, 35, 35, 0.45)';
     ctx.setLineDash([3, 3]);
     ctx.strokeRect(particleX - 24, trackY - 38, 48, 76);
     ctx.setLineDash([]);
 
     ctx.font = '600 10px "IBM Plex Mono", monospace';
-    ctx.fillStyle = '#495360';
+    ctx.fillStyle = ATLAS_PALETTE.inkSecondary;
     ctx.fillText('Target X = 0.60 m (±10 mm)', particleX - 66, trackY - 46);
 
     const drawRingCarriage = (xPos: number, label: string, color: string) => {
       ctx.fillStyle = color;
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = ATLAS_PALETTE.bgSurface;
       ctx.lineWidth = 1.6;
-      // Top & bottom bore bars representing retracted rings / cubic bore
       ctx.beginPath();
       ctx.roundRect(xPos - 20, trackY - 34, 40, 12, 4);
       ctx.roundRect(xPos - 20, trackY + 22, 40, 12, 4);
@@ -292,11 +294,11 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
       const maxTravelPx = particleX - 64;
       const curOffset = (0.12 + 0.88 * animPhase) * logSpan * maxTravelPx;
       const carX = particleX - curOffset;
-      drawRingCarriage(carX, `50 kg (-${distanceM.toFixed(1)} m)`, '#0e5862');
+      drawRingCarriage(carX, `50 kg (-${distanceM.toFixed(1)} m)`, ATLAS_PALETTE.atlas);
 
-      // Pull arrow on particle toward retreating carriage
       const arrowLen = Math.min(72, Math.max(12, Math.log10(1 + physics.totalDriftMm) * 26));
-      ctx.strokeStyle = physics.passPull && physics.pass24h ? '#1a9b4b' : '#b83a3a';
+      const vecColor = physics.passPull && physics.pass24h ? ATLAS_PALETTE.signal : ATLAS_PALETTE.crimsonAccent;
+      ctx.strokeStyle = vecColor;
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(particleX - 10, trackY);
@@ -307,14 +309,13 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
       ctx.lineTo(particleX - 2 - arrowLen, trackY - 5);
       ctx.lineTo(particleX - 2 - arrowLen, trackY + 5);
       ctx.closePath();
-      ctx.fillStyle = physics.passPull && physics.pass24h ? '#1a9b4b' : '#b83a3a';
+      ctx.fillStyle = vecColor;
       ctx.fill();
     } else if (mode === 'split') {
       const span = (0.18 + 0.82 * animPhase) * Math.min(175, 45 + distanceM * 9.5);
-      drawRingCarriage(particleX - span, `25 kg (-${distanceM.toFixed(1)} m)`, '#1a9b4b');
-      drawRingCarriage(particleX + span, `25 kg (+${distanceM.toFixed(1)} m)`, '#1a9b4b');
-      // Balanced opposing pull vectors (cancel!)
-      ctx.strokeStyle = '#1a9b4b';
+      drawRingCarriage(particleX - span, `25 kg (-${distanceM.toFixed(1)} m)`, ATLAS_PALETTE.signal);
+      drawRingCarriage(particleX + span, `25 kg (+${distanceM.toFixed(1)} m)`, ATLAS_PALETTE.signal);
+      ctx.strokeStyle = ATLAS_PALETTE.signal;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(particleX - 10, trackY);
@@ -323,35 +324,33 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
       ctx.lineTo(particleX + 36, trackY);
       ctx.stroke();
       ctx.font = '600 10px "IBM Plex Mono", monospace';
-      ctx.fillStyle = '#127135';
+      ctx.fillStyle = ATLAS_PALETTE.signalDeep;
       ctx.fillText('← Balanced Dipole (0.000 N recoil) →', particleX - 105, trackY + 62);
     } else if (mode === 'fixed_railway') {
       for (let i = -3; i <= 3; i++) {
-        drawRingCarriage(particleX + i * 62, i === 0 ? 'St 0' : '', '#b86114');
+        drawRingCarriage(particleX + i * 62, i === 0 ? 'St 0' : '', ATLAS_PALETTE.dominatorAccent);
       }
       ctx.font = '600 10.5px "IBM Plex Mono", monospace';
-      ctx.fillStyle = '#b83a3a';
-      ctx.fillText('Parked rings cannot shut off gravity → 1.35 E static tide (5.7–688 mm/day pull!)', 32, trackY + 62);
+      ctx.fillStyle = ATLAS_PALETTE.crimson;
+      ctx.fillText('Parked rings cannot shut off gravity → 1.35 E static tide (5.7–688 mm/day pull)', 32, trackY + 62);
     } else {
-      // Catcher orbit visualization around a witness mass
       const witnessX = particleX + 44;
       const cap = witnessUg >= 0.74;
       ctx.beginPath();
       ctx.arc(witnessX, trackY, 10 + Math.min(10, Math.log10(1 + witnessUg) * 5), 0, Math.PI * 2);
-      ctx.fillStyle = cap ? '#b83a3a' : '#1a9b4b';
+      ctx.fillStyle = cap ? ATLAS_PALETTE.crimsonAccent : ATLAS_PALETTE.signal;
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = ATLAS_PALETTE.bgSurface;
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.font = '600 10px "IBM Plex Mono", monospace';
-      ctx.fillStyle = '#15191f';
+      ctx.fillStyle = ATLAS_PALETTE.inkPrimary;
       ctx.fillText(`Witness (${witnessUg.toFixed(2)} µg)`, witnessX - 42, trackY + 34);
 
-      // Draw bound orbit ellipse if >= 0.74 µg vs free straight coast if < 0.74 µg
       ctx.beginPath();
       if (cap) {
         ctx.ellipse(witnessX, trackY, 44, 24, 0, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(184, 58, 58, 0.75)';
+        ctx.strokeStyle = 'rgba(153, 35, 35, 0.75)';
         ctx.setLineDash([4, 3]);
         ctx.lineWidth = 1.8;
         ctx.stroke();
@@ -361,31 +360,31 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
         const oy = trackY + Math.sin(ang) * 24;
         ctx.beginPath();
         ctx.arc(ox, oy, 6.5, 0, Math.PI * 2);
-        ctx.fillStyle = '#5b3df5';
+        ctx.fillStyle = ATLAS_PALETTE.critical;
         ctx.fill();
       } else {
         ctx.moveTo(particleX - 24, trackY - 22);
         ctx.quadraticCurveTo(witnessX - 10, trackY - 12, witnessX + 75, trackY - 18);
-        ctx.strokeStyle = '#1a9b4b';
+        ctx.strokeStyle = ATLAS_PALETTE.signal;
         ctx.lineWidth = 2;
         ctx.stroke();
         const px = particleX - 24 + animPhase * 140;
         ctx.beginPath();
         ctx.arc(px, trackY - 18, 6.5, 0, Math.PI * 2);
-        ctx.fillStyle = '#5b3df5';
+        ctx.fillStyle = ATLAS_PALETTE.critical;
         ctx.fill();
       }
     }
 
-    // Draw test particle at X = 0.60 m (except catcher mode where it's orbiting/flying)
+    // Draw test particle at X = 0.60 m
     if (mode !== 'catcher') {
       const driftPx = Math.min(72, Math.log10(1 + physics.totalDriftMm) * 16) * animPhase;
       const pX = mode === 'intact' ? particleX - driftPx : particleX;
       ctx.beginPath();
       ctx.arc(pX, trackY, 7.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#5b3df5';
+      ctx.fillStyle = ATLAS_PALETTE.critical;
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = ATLAS_PALETTE.bgSurface;
       ctx.lineWidth = 2;
       ctx.stroke();
     }
@@ -398,7 +397,18 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
     const chartW = chartRight - chartLeft;
     const chartH = chartBottom - chartTop;
 
-    ctx.strokeStyle = '#9aa2ae';
+    // Quiet 1px horizontal reference hairlines
+    ctx.strokeStyle = 'rgba(20, 25, 30, 0.06)';
+    ctx.lineWidth = 1;
+    for (const frac of [0.33, 0.66]) {
+      const gy = chartBottom - frac * (chartH - 18);
+      ctx.beginPath();
+      ctx.moveTo(chartLeft, gy);
+      ctx.lineTo(chartRight, gy);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = ATLAS_PALETTE.borderStrong;
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(chartLeft, chartTop);
@@ -407,7 +417,7 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
     ctx.stroke();
 
     ctx.font = '600 10.5px "IBM Plex Mono", monospace';
-    ctx.fillStyle = '#495360';
+    ctx.fillStyle = ATLAS_PALETTE.inkSecondary;
     ctx.fillText(
       mode === 'catcher'
         ? 'Escape Velocity Curve: m_cap = r·v² / (2G) = 0.74 µg'
@@ -417,10 +427,9 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
     );
 
     if (mode === 'intact' || mode === 'split') {
-      // Peak ring field occurs at s = R_max / sqrt(2) ≈ 0.318 m
       const gPeak = (G * M_TOTAL * (R_MAX / Math.SQRT2)) / Math.pow(R_MAX * R_MAX * 1.5, 1.5);
       const tWindow = Math.max(4, Math.min(260, 12 / Math.max(0.02, speedMs)));
-      const tMaxDisplay = 180; // seconds displayed along x axis
+      const tMaxDisplay = 180;
 
       ctx.beginPath();
       ctx.moveTo(chartLeft, chartBottom);
@@ -441,38 +450,41 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
       ctx.lineTo(chartRight, chartBottom);
       ctx.closePath();
 
-      const fillCol =
-        mode === 'split' || (physics.passPull && physics.pass24h)
-          ? 'rgba(26, 155, 75, 0.22)'
-          : 'rgba(184, 58, 58, 0.22)';
-      const strokeCol =
-        mode === 'split' || (physics.passPull && physics.pass24h) ? '#1a9b4b' : '#b83a3a';
+      const ok = mode === 'split' || (physics.passPull && physics.pass24h);
+      const fillCol = ok ? 'rgba(21, 122, 71, 0.2)' : 'rgba(153, 35, 35, 0.18)';
+      const strokeCol = ok ? ATLAS_PALETTE.signal : ATLAS_PALETTE.crimsonAccent;
       ctx.fillStyle = fillCol;
       ctx.fill();
       ctx.strokeStyle = strokeCol;
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      ctx.font = '600 10.5px "IBM Plex Mono", monospace';
-      ctx.fillStyle = strokeCol;
-      ctx.fillText(
-        `Shaded Area = |Δv|_w = ${physics.dvUmS.toFixed(4)} µm/s  (dwell ~${tWindow.toFixed(0)} s)`,
-        chartLeft + 10,
-        chartBottom - 10,
-      );
+      const areaLabel = `Shaded Area = |Δv|_w = ${physics.dvUmS.toFixed(4)} µm/s (dwell ~${tWindow.toFixed(0)} s)`;
+      ctx.font = '600 10px "IBM Plex Mono", monospace';
+      const tw = ctx.measureText(areaLabel).width;
+      const pillX = Math.max(chartLeft + 6, chartRight - tw - 16);
+      const pillY = chartTop + 16;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.strokeStyle = ATLAS_PALETTE.borderSubtle;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, tw + 12, 20, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = ok ? ATLAS_PALETTE.signalDeep : ATLAS_PALETTE.crimson;
+      ctx.fillText(areaLabel, pillX + 6, pillY + 13.5);
     } else if (mode === 'catcher') {
-      // Bar gauge showing witnessUg vs 0.74 µg threshold on log scale (0.05 to 100 µg)
       const logPos = (ug: number) =>
         (Math.log10(Math.max(0.05, ug)) - Math.log10(0.05)) / (Math.log10(100) - Math.log10(0.05));
       const threshX = chartLeft + logPos(0.74) * chartW;
       const curX = chartLeft + logPos(witnessUg) * chartW;
 
-      ctx.fillStyle = 'rgba(26, 155, 75, 0.14)';
+      ctx.fillStyle = 'rgba(21, 122, 71, 0.12)';
       ctx.fillRect(chartLeft, chartTop + 26, threshX - chartLeft, chartH - 42);
-      ctx.fillStyle = 'rgba(184, 58, 58, 0.14)';
+      ctx.fillStyle = 'rgba(153, 35, 35, 0.12)';
       ctx.fillRect(threshX, chartTop + 26, chartRight - threshX, chartH - 42);
 
-      ctx.strokeStyle = '#15191f';
+      ctx.strokeStyle = ATLAS_PALETTE.inkPrimary;
       ctx.setLineDash([4, 3]);
       ctx.beginPath();
       ctx.moveTo(threshX, chartTop + 20);
@@ -482,20 +494,20 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
 
       ctx.beginPath();
       ctx.arc(curX, (chartTop + 26 + chartBottom - 16) / 2, 8, 0, Math.PI * 2);
-      ctx.fillStyle = witnessUg >= 0.74 ? '#b83a3a' : '#1a9b4b';
+      ctx.fillStyle = witnessUg >= 0.74 ? ATLAS_PALETTE.crimsonAccent : ATLAS_PALETTE.signal;
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = ATLAS_PALETTE.bgSurface;
       ctx.lineWidth = 2;
       ctx.stroke();
 
       ctx.font = '600 10px "IBM Plex Mono", monospace';
-      ctx.fillStyle = '#127135';
+      ctx.fillStyle = ATLAS_PALETTE.signalDeep;
       ctx.fillText('FREE DELIVERY (< 0.74 µg)', chartLeft + 8, chartBottom - 20);
-      ctx.fillStyle = '#b83a3a';
+      ctx.fillStyle = ATLAS_PALETTE.crimson;
       ctx.fillText('GRAVITATIONAL CATCHER (>= 0.74 µg)', threshX + 8, chartBottom - 20);
     } else {
       ctx.font = '600 11px "IBM Plex Mono", monospace';
-      ctx.fillStyle = '#b83a3a';
+      ctx.fillStyle = ATLAS_PALETTE.crimson;
       ctx.fillText('Static residual tide remains 1.35–39.5 E indefinitely → 5.68 to 688 mm/day drift (FAIL)', chartLeft + 10, chartTop + 56);
     }
 
@@ -503,6 +515,7 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
   }, [mode, distanceM, speedMs, witnessUg, animPhase, physics]);
 
   const applyPreset = (p: WithdrawPreset) => {
+    setActivePresetId(p.id);
     setMode(p.mode);
     setDistanceM(p.distanceM);
     setSpeedMs(p.speedMs);
@@ -512,17 +525,21 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
 
   return (
     <div className="holo-lab">
-      <div className="holo-presets">
-        {PRESETS.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            className="circuit-chip"
-            onClick={() => applyPreset(p)}
-          >
-            {p.label}
-          </button>
-        ))}
+      <div className="holo-presets" role="group" aria-label="Withdrawal presets">
+        {PRESETS.map((p) => {
+          const isActive = activePresetId === p.id;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              aria-pressed={isActive}
+              className={`holo-preset-btn ${isActive ? 'active' : ''}`}
+              onClick={() => applyPreset(p)}
+            >
+              {p.label}
+            </button>
+          );
+        })}
       </div>
 
       <div className="holo-stage">
@@ -564,7 +581,10 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
                   max={150}
                   step={0.5}
                   value={distanceM}
-                  onChange={(e) => setDistanceM(Number(e.target.value))}
+                  onChange={(e) => {
+                    setActivePresetId(null);
+                    setDistanceM(Number(e.target.value));
+                  }}
                 />
               </label>
 
@@ -579,7 +599,10 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
                   max={1.0}
                   step={0.01}
                   value={speedMs}
-                  onChange={(e) => setSpeedMs(Number(e.target.value))}
+                  onChange={(e) => {
+                    setActivePresetId(null);
+                    setSpeedMs(Number(e.target.value));
+                  }}
                 />
               </label>
             </>
@@ -597,7 +620,10 @@ export const WithdrawalCarriageLab: React.FC<WithdrawalCarriageLabProps> = ({
                 max={20}
                 step={0.05}
                 value={witnessUg}
-                onChange={(e) => setWitnessUg(Number(e.target.value))}
+                onChange={(e) => {
+                  setActivePresetId(null);
+                  setWitnessUg(Number(e.target.value));
+                }}
               />
             </label>
           )}

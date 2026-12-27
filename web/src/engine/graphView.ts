@@ -7,6 +7,7 @@ import type {
   XRayEdge,
   XRayNode,
 } from '../types/xray';
+import { ATLAS_PALETTE } from './theme';
 
 export interface ScopeGraphProjection {
   scopeNode: XRayNode;
@@ -85,12 +86,12 @@ export function liftNodeToVisible(
 }
 
 export function getDepthColor(depth: number): string {
-  if (depth < 0) return '#b9c1ca';
-  if (depth === 0) return '#0e5862';
-  if (depth === 1) return '#1f7680';
-  if (depth === 2) return '#3d9298';
-  if (depth === 3) return '#6fb0b2';
-  return '#9ec8c7';
+  if (depth < 0) return ATLAS_PALETTE.depthUnreached;
+  if (depth === 0) return ATLAS_PALETTE.depth0;
+  if (depth === 1) return ATLAS_PALETTE.depth1;
+  if (depth === 2) return ATLAS_PALETTE.depth2;
+  if (depth === 3) return ATLAS_PALETTE.depth3;
+  return ATLAS_PALETTE.depth4;
 }
 
 export function canDrillInto(node: XRayNode, nodeMap: Map<string, XRayNode>): boolean {

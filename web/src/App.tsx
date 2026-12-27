@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronRight, CornerUpLeft, Home, Route, Sparkles, X } from 'lucide-react';
+import { ChevronRight, Compass, CornerUpLeft, Home, Orbit, Route, X } from 'lucide-react';
 import type {
   GhostPortNode,
   HologramId,
@@ -622,15 +622,16 @@ export default function App() {
                 key={circ.id}
                 id={`circuit-btn-${circ.id}`}
                 type="button"
+                aria-pressed={active}
                 className={`circuit-chip ${isCritical ? 'critical-chip' : ''} ${active ? 'active' : ''}`}
                 onClick={() => handleSelectCircuit(circ.id)}
                 title={
                   isCritical
                     ? `Layer 3 Critical Path: ${circ.nodeIds.length} concepts from BSEE leaves → Horizon`
-                    : `Trace ${circ.name}: ${circ.nodeIds.length} concepts across ${circ.fileIds.length} files (Dominators: ${circ.dominatorIds.length})`
+                    : `Trace ${circ.name}: ${circ.nodeIds.length} concepts across ${circ.fileIds.length} concepts (Dominators: ${circ.dominatorIds.length})`
                 }
               >
-                {isCritical && <Sparkles size={11.5} />}
+                {isCritical && <Compass size={12} strokeWidth={2} />}
                 <span>{circ.name}</span>
                 <span className="circuit-chip-meta">{circ.nodeIds.length}</span>
               </button>
@@ -640,9 +641,14 @@ export default function App() {
       </div>
 
       <div className="narrow">
-        {['inspector', 'map', 'index'].map((x) => (
-          <button key={x} className={'tool-btn ' + (x === pane ? 'active' : '')} onClick={() => setPane(x)}>
-            {x}
+        {(['inspector', 'map', 'index'] as const).map((x) => (
+          <button
+            key={x}
+            type="button"
+            className={`tool-btn ${x === pane ? 'active' : ''}`}
+            onClick={() => setPane(x)}
+          >
+            {x === 'inspector' ? 'Inspector' : x === 'map' ? 'Schematic' : 'Sitemap'}
           </button>
         ))}
       </div>
@@ -679,13 +685,13 @@ export default function App() {
             >
               <div className="holo-bookmark-info">
                 <span className="holo-bookmark-pill">
-                  <Sparkles size={11.5} />
+                  <Orbit size={11.5} strokeWidth={2} />
                   Hologram paused
                 </span>
                 <strong className="holo-bookmark-title">{activeHologramDef.title}</strong>
                 {hologramState.peekingConceptName && (
                   <span className="holo-bookmark-peek">
-                    · Peeking at <em>{hologramState.peekingConceptName}</em>
+                    Peeking at <em>{hologramState.peekingConceptName}</em>
                   </span>
                 )}
               </div>
@@ -717,8 +723,11 @@ export default function App() {
           {viewMode === 'list' ? (
             <ListView
               doc={doc}
+              extras={BUNDLED_EXTRAS}
               nodeMap={nodeMap}
               selectedNodeId={selectedNodeId}
+              activeCircuit={activeCircuit}
+              activeCircuitNodeIds={activeCircuitNodeIds}
               onSelectNode={handleSelectNode}
               onDrillAndShowGraph={(id) => {
                 setViewMode('schematic');

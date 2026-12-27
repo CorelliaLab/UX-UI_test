@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
+import { ATLAS_PALETTE } from '../../engine/theme';
 
 interface PhaseSpaceCloudLabProps {
   initialPreset?: string;
@@ -37,7 +38,7 @@ const PRESETS: CloudPreset[] = [
     noiseUm: 0,
     latencyS: 0,
     caption:
-      'At δt = 0 s, the nominal dot (★) glides down the stable separatrix to (0, 0) — yet Liouville stretches the surrounding error cloud along the unstable branch (0/50 held-out!). Drag δt to ±120 s to see the cliff.',
+      'At δt = 0 s, the nominal dot (●) glides down the stable separatrix to (0, 0) — yet Liouville stretches the surrounding error cloud along the unstable branch (0/50 held-out!). Drag δt to ±120 s to see the cliff.',
   },
   {
     id: 'feedback_cooling',
@@ -253,8 +254,8 @@ export const PhaseSpaceCloudLab: React.FC<PhaseSpaceCloudLabProps> = ({
           }
 
           // Axes
-          ctx.strokeStyle = '#9aa2ae';
-          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = ATLAS_PALETTE.borderStrong;
+          ctx.lineWidth = 1.25;
           ctx.beginPath();
           ctx.moveTo(20, cy);
           ctx.lineTo(cssW - 20, cy);
@@ -263,15 +264,15 @@ export const PhaseSpaceCloudLab: React.FC<PhaseSpaceCloudLabProps> = ({
           ctx.stroke();
 
           ctx.font = '600 11px "IBM Plex Mono", monospace';
-          ctx.fillStyle = '#495360';
+          ctx.fillStyle = ATLAS_PALETTE.inkSecondary;
           ctx.fillText('Position Δx (mm)', cssW - 122, cy - 8);
           ctx.fillText('Velocity Δv (µm/s)', cx + 8, 26);
 
           // Target handoff box near origin
           const b1 = toScreen(-0.28, 0.28);
           const b2 = toScreen(0.28, -0.28);
-          ctx.fillStyle = 'rgba(26, 155, 75, 0.09)';
-          ctx.strokeStyle = 'rgba(26, 155, 75, 0.55)';
+          ctx.fillStyle = 'rgba(21, 122, 71, 0.09)';
+          ctx.strokeStyle = 'rgba(21, 122, 71, 0.55)';
           ctx.setLineDash([4, 3]);
           ctx.fillRect(b1.sx, b1.sy, b2.sx - b1.sx, b2.sy - b1.sy);
           ctx.strokeRect(b1.sx, b1.sy, b2.sx - b1.sx, b2.sy - b1.sy);
@@ -281,9 +282,9 @@ export const PhaseSpaceCloudLab: React.FC<PhaseSpaceCloudLabProps> = ({
           if (p.regime === 'separatrix_brake') {
             const s1 = toScreen(-2.6, 2.6);
             const s2 = toScreen(2.6, -2.6);
-            ctx.strokeStyle = 'rgba(26, 155, 75, 0.55)';
+            ctx.strokeStyle = 'rgba(21, 122, 71, 0.58)';
             ctx.setLineDash([6, 4]);
-            ctx.lineWidth = 1.6;
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
             ctx.moveTo(s1.sx, s1.sy);
             ctx.lineTo(s2.sx, s2.sy);
@@ -291,7 +292,7 @@ export const PhaseSpaceCloudLab: React.FC<PhaseSpaceCloudLabProps> = ({
 
             const u1 = toScreen(-2.6, -2.6);
             const u2 = toScreen(2.6, 2.6);
-            ctx.strokeStyle = 'rgba(184, 58, 58, 0.45)';
+            ctx.strokeStyle = 'rgba(153, 35, 35, 0.48)';
             ctx.beginPath();
             ctx.moveTo(u1.sx, u1.sy);
             ctx.lineTo(u2.sx, u2.sy);
@@ -299,9 +300,9 @@ export const PhaseSpaceCloudLab: React.FC<PhaseSpaceCloudLabProps> = ({
             ctx.setLineDash([]);
 
             ctx.font = '600 10px "IBM Plex Mono", monospace';
-            ctx.fillStyle = '#127135';
+            ctx.fillStyle = ATLAS_PALETTE.signalDeep;
             ctx.fillText('Stable Separatrix (e^-λt)', s1.sx + 26, s1.sy + 18);
-            ctx.fillStyle = '#b83a3a';
+            ctx.fillStyle = ATLAS_PALETTE.crimson;
             ctx.fillText('Unstable Ridge (e^+λt)', u2.sx - 146, u2.sy + 18);
           }
 
@@ -314,9 +315,9 @@ export const PhaseSpaceCloudLab: React.FC<PhaseSpaceCloudLabProps> = ({
           });
           ctx.closePath();
           const isFeedback = p.regime === 'feedback_cooling';
-          ctx.fillStyle = isFeedback ? 'rgba(26, 155, 75, 0.22)' : 'rgba(91, 61, 245, 0.2)';
+          ctx.fillStyle = isFeedback ? 'rgba(21, 122, 71, 0.2)' : 'rgba(63, 56, 184, 0.18)';
           ctx.fill();
-          ctx.strokeStyle = isFeedback ? '#1a9b4b' : '#5b3df5';
+          ctx.strokeStyle = isFeedback ? ATLAS_PALETTE.signal : ATLAS_PALETTE.critical;
           ctx.lineWidth = 2.2;
           ctx.stroke();
 
@@ -325,17 +326,17 @@ export const PhaseSpaceCloudLab: React.FC<PhaseSpaceCloudLabProps> = ({
             const sp = toScreen(cl.pts[i].x, cl.pts[i].v);
             ctx.beginPath();
             ctx.arc(sp.sx, sp.sy, 2.8, 0, Math.PI * 2);
-            ctx.fillStyle = isFeedback ? '#127135' : '#4328c9';
+            ctx.fillStyle = isFeedback ? ATLAS_PALETTE.signalDeep : ATLAS_PALETTE.criticalDeep;
             ctx.fill();
           }
 
-          // Draw nominal trajectory center star dot
+          // Draw nominal trajectory center dot
           const cSp = toScreen(cl.center.x, cl.center.v);
           ctx.beginPath();
           ctx.arc(cSp.sx, cSp.sy, 5.5, 0, Math.PI * 2);
-          ctx.fillStyle = '#b86114';
+          ctx.fillStyle = ATLAS_PALETTE.dominatorAccent;
           ctx.fill();
-          ctx.strokeStyle = '#ffffff';
+          ctx.strokeStyle = ATLAS_PALETTE.bgSurface;
           ctx.lineWidth = 1.6;
           ctx.stroke();
 
@@ -349,30 +350,34 @@ export const PhaseSpaceCloudLab: React.FC<PhaseSpaceCloudLabProps> = ({
             setMetrics({ areaRatio: ratio, rmsX, rmsV });
           }
 
-          // Top-left invariant box
+          // Top-left invariant box (dynamically sized to text)
           const areaRatioLive = cl.baseArea > 0 ? shoelaceArea(cl.pts) / cl.baseArea : 1;
-          ctx.fillStyle = 'rgba(255,255,255,0.92)';
-          ctx.strokeStyle = '#d1cdc1';
+          const invHead = isFeedback
+            ? `FEEDBACK COOLING: Tr(A-BK) = -${p.feedbackKd.toFixed(2)}`
+            : `LIOUVILLE LOCK: div(ẋ, v̇) = 0`;
+          const invSub = `Phase Area / A₀ = ${areaRatioLive.toFixed(4)}×`;
+          ctx.font = '700 10.5px "IBM Plex Mono", monospace';
+          const headW = ctx.measureText(invHead).width;
+          ctx.font = '600 10.5px "IBM Plex Mono", monospace';
+          const subW = ctx.measureText(invSub).width;
+          const badgeW = Math.ceil(Math.max(headW, subW)) + 20;
+
+          ctx.fillStyle = ATLAS_PALETTE.bgSurface;
+          ctx.strokeStyle = ATLAS_PALETTE.borderDefault;
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.roundRect(12, 12, 245, 46, 7);
+          ctx.roundRect(12, 12, badgeW, 46, 7);
           ctx.fill();
           ctx.stroke();
           ctx.font = '700 10.5px "IBM Plex Mono", monospace';
-          ctx.fillStyle = isFeedback ? '#127135' : '#4328c9';
-          ctx.fillText(
-            isFeedback
-              ? `FEEDBACK COOLING: Tr(A-BK) = -${p.feedbackKd.toFixed(2)}`
-              : `LIOUVILLE LOCK: div(ẋ, v̇) = 0`,
-            21,
-            30,
-          );
+          ctx.fillStyle = isFeedback ? ATLAS_PALETTE.signalDeep : ATLAS_PALETTE.criticalDeep;
+          ctx.fillText(invHead, 21, 30);
           ctx.font = '600 10.5px "IBM Plex Mono", monospace';
-          ctx.fillStyle = '#15191f';
-          ctx.fillText(`Phase Area / A₀ = ${areaRatioLive.toFixed(4)}×`, 21, 47);
+          ctx.fillStyle = ATLAS_PALETTE.inkPrimary;
+          ctx.fillText(invSub, 21, 47);
 
           ctx.font = '500 10.5px "IBM Plex Sans", sans-serif';
-          ctx.fillStyle = '#76808f';
+          ctx.fillStyle = ATLAS_PALETTE.inkMuted;
           ctx.fillText('Click anywhere in (x, v) space to drop a fresh cloud', cssW - 266, cssH - 12);
 
           ctx.restore();
@@ -416,17 +421,21 @@ export const PhaseSpaceCloudLab: React.FC<PhaseSpaceCloudLabProps> = ({
 
   return (
     <div className="holo-lab">
-      <div className="holo-presets">
-        {PRESETS.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            className={`circuit-chip ${regime === p.id ? 'critical-chip active' : ''}`}
-            onClick={() => applyPreset(p)}
-          >
-            {p.label}
-          </button>
-        ))}
+      <div className="holo-presets" role="group" aria-label="Phase space regimes">
+        {PRESETS.map((p) => {
+          const isActive = regime === p.id;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              aria-pressed={isActive}
+              className={`holo-preset-btn ${isActive ? 'active' : ''}`}
+              onClick={() => applyPreset(p)}
+            >
+              {p.label}
+            </button>
+          );
+        })}
       </div>
 
       <div className="holo-stage">

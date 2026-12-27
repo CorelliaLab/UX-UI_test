@@ -45,10 +45,10 @@ export async function computeSchematicLayout(
   ghostIn: GhostPortNode[],
   ghostOut: GhostPortNode[],
 ): Promise<GraphLayoutResult> {
-  const cardW = 196;
-  const cardH = 58;
-  const ghostW = 156;
-  const ghostH = 40;
+  const cardW = 186;
+  const cardH = 68;
+  const ghostW = 158;
+  const ghostH = 42;
 
   const layerValues = visibleNodes
     .map((n) => extractLayerIndex(n))
@@ -116,10 +116,10 @@ export async function computeSchematicLayout(
       'elk.direction': 'RIGHT',
       'elk.edgeRouting': 'ORTHOGONAL',
       ...(useLayerPartitioning ? { 'elk.partitioning.activate': 'true' } : {}),
-      'elk.layered.spacing.nodeNodeBetweenLayers': '76',
-      'elk.spacing.nodeNode': '30',
-      'elk.spacing.edgeNode': '22',
-      'elk.spacing.edgeEdge': '14',
+      'elk.layered.spacing.nodeNodeBetweenLayers': '46',
+      'elk.spacing.nodeNode': '18',
+      'elk.spacing.edgeNode': '15',
+      'elk.spacing.edgeEdge': '10',
       'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
       'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP',
     },
@@ -158,10 +158,10 @@ export async function computeSchematicLayout(
       isGhost: isIn || isOut,
       ghostSide: isIn ? 'in' : isOut ? 'out' : undefined,
     });
-    minX = Math.min(minX, x0 - 54);
-    minY = Math.min(minY, y0 - 92);
-    maxX = Math.max(maxX, x0 + w + 54);
-    maxY = Math.max(maxY, y0 + h + 84);
+    minX = Math.min(minX, x0 - 26);
+    minY = Math.min(minY, y0 - 52);
+    maxX = Math.max(maxX, x0 + w + 26);
+    maxY = Math.max(maxY, y0 + h + 46);
   }
 
   const outEdges = new Map<string, RoutedEdge>();

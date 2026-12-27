@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { XRayNode } from '../types/xray';
+import { ATLAS_PALETTE } from '../engine/theme';
 
 export interface TetherSpec {
   id: string;
@@ -185,7 +186,7 @@ export const TetherOverlay: React.FC<TetherOverlayProps> = ({
   if (!enabled || lines.length === 0) return null;
 
   const isCritical = accent === 'critical';
-  const primaryColor = isCritical ? '#5b3df5' : '#1a9b4b';
+  const primaryColor = isCritical ? ATLAS_PALETTE.critical : ATLAS_PALETTE.signal;
   const primaryMarker = isCritical ? 'url(#tether-arrow-critical)' : 'url(#tether-arrow-primary)';
 
   return (
@@ -196,33 +197,33 @@ export const TetherOverlay: React.FC<TetherOverlayProps> = ({
           viewBox="0 0 10 10"
           refX="8.5"
           refY="5"
-          markerWidth="6.5"
-          markerHeight="6.5"
+          markerWidth="6.2"
+          markerHeight="6.2"
           orient="auto"
         >
-          <path d="M 1 1.5 L 8.8 5 L 1 8.5 z" fill="#1a9b4b" />
+          <path d="M 1 1.5 L 8.8 5 L 1 8.5 z" fill={ATLAS_PALETTE.signal} />
         </marker>
         <marker
           id="tether-arrow-critical"
           viewBox="0 0 10 10"
           refX="8.5"
           refY="5"
-          markerWidth="6.5"
-          markerHeight="6.5"
+          markerWidth="6.2"
+          markerHeight="6.2"
           orient="auto"
         >
-          <path d="M 1 1.5 L 8.8 5 L 1 8.5 z" fill="#5b3df5" />
+          <path d="M 1 1.5 L 8.8 5 L 1 8.5 z" fill={ATLAS_PALETTE.critical} />
         </marker>
         <marker
           id="tether-arrow-secondary"
           viewBox="0 0 10 10"
           refX="8.5"
           refY="5"
-          markerWidth="5.5"
-          markerHeight="5.5"
+          markerWidth="5.4"
+          markerHeight="5.4"
           orient="auto"
         >
-          <path d="M 1 1.5 L 8.8 5 L 1 8.5 z" fill="#2c7a7b" />
+          <path d="M 1 1.5 L 8.8 5 L 1 8.5 z" fill={ATLAS_PALETTE.atlas} />
         </marker>
       </defs>
 
@@ -231,17 +232,17 @@ export const TetherOverlay: React.FC<TetherOverlayProps> = ({
           <path
             d={line.path}
             fill="none"
-            stroke="rgba(255, 255, 255, 0.85)"
-            strokeWidth={line.primary ? 4.4 : 3.4}
+            stroke="rgba(255, 255, 255, 0.88)"
+            strokeWidth={line.primary ? 4.2 : 3.2}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           <path
             d={line.path}
             fill="none"
-            stroke={line.primary ? primaryColor : '#2c7a7b'}
-            strokeWidth={line.primary ? 1.85 : 1.35}
-            strokeOpacity={line.primary ? 0.94 : 0.72}
+            stroke={line.primary ? primaryColor : ATLAS_PALETTE.atlas}
+            strokeWidth={line.primary ? 1.75 : 1.3}
+            strokeOpacity={line.primary ? 0.92 : 0.72}
             strokeDasharray={line.isCollapsedAncestor ? '4 3' : undefined}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -250,8 +251,8 @@ export const TetherOverlay: React.FC<TetherOverlayProps> = ({
           <g transform={`translate(${line.startX.toFixed(1)}, ${line.startY.toFixed(1)})`}>
             <circle
               r={8.5}
-              fill={line.primary ? primaryColor : '#2c7a7b'}
-              stroke="#ffffff"
+              fill={line.primary ? primaryColor : ATLAS_PALETTE.atlas}
+              stroke={ATLAS_PALETTE.bgSurface}
               strokeWidth={1.6}
             />
             <text
@@ -261,7 +262,7 @@ export const TetherOverlay: React.FC<TetherOverlayProps> = ({
                 fontFamily: 'var(--font-mono)',
                 fontSize: 9.5,
                 fontWeight: 700,
-                fill: '#ffffff',
+                fill: ATLAS_PALETTE.bgSurface,
               }}
             >
               {line.badge}

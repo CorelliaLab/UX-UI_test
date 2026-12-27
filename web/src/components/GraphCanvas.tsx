@@ -3,6 +3,7 @@ import { Crosshair, Focus, Layers, Minus, Plus, ZoomIn } from 'lucide-react';
 import type { ScopeGraphProjection } from '../engine/graphView';
 import { canDrillInto, getDepthColor } from '../engine/graphView';
 import type { GraphLayoutResult } from '../engine/layout';
+import { ATLAS_PALETTE } from '../engine/theme';
 import type { GhostPortNode, ViewEdge, XRayCircuit, XRayNode } from '../types/xray';
 
 interface GraphCanvasProps {
@@ -30,24 +31,61 @@ interface GraphCanvasProps {
   canvasContainerRef: React.RefObject<HTMLDivElement>;
 }
 
-function formatNodeSublabel(node: XRayNode): string {
-  if (node.tags.includes('horizon')) return 'L0 · horizon';
-  if (node.tags.includes('familiar-leaf')) return 'L4 · familiar leaf';
-  if (node.tags.includes('rusty-review')) return 'L3 · rusty review';
-  if (node.tags.includes('merged-hub')) return 'merged hub';
-  if (node.tags.includes('unfamiliar')) {
-    const layerTag = node.tags.find((t) => t.startsWith('layer:'));
-    return layerTag ? `L${layerTag.slice(6)} · concept` : 'concept';
+function extractLayerBadge(node: XRayNode): string {
+  const layerTag = node.tags.find((t) => t.startsWith('layer:'));
+  if (layerTag) return `L${layerTag.slice(6)}`;
+  if (node.tags.includes('horizon')) return 'L0';
+  if (node.tags.includes('familiar-leaf')) return 'L4';
+  if (node.kind === 'package') return 'LAYER';
+  return 'SEC';
+}
+
+function formatNodeMeta(node: XRayNode): string {
+  if (node.tags.includes('horizon')) return 'Horizon';
+  if (node.tags.includes('familiar-leaf')) return 'Foundation';
+  if (node.tags.includes('rusty-review')) return 'Review';
+  if (node.tags.includes('merged-hub')) return 'Shared hub';
+  if (node.kind === 'package') return `${node.childrenIds.length} concepts`;
+  return `←${node.metrics.fanOut} · →${node.metrics.fanIn}`;
+}
+
+/**
+ * Clean 2-line typographic wrapping for SVG schematic cards using IBM Plex Sans.
+ * Keeps full scientific concept titles readable without brutal 20-char mono truncation.
+ */
+function wrapCardTitle(title: string, maxCharsPerLine = 26): [string, string | null] {
+  if (title.length <= maxCharsPerLine) return [title, null];
+  const words = title.split(/\s+/);
+  let line1 = '';
+  let idx = 0;
+
+  while (idx < words.length) {
+    const candidate = line1 ? `${line1} ${words[idx]}` : words[idx];
+    if (candidate.length <= maxCharsPerLine || !line1) {
+      line1 = candidate;
+      idx++;
+    } else {
+      break;
+    }
   }
-  return node.role === 'container' ? `${node.kind} · ${node.metrics.loc}L` : node.role;
+
+  if (line1.length > maxCharsPerLine + 2) {
+    line1 = `${line1.slice(0, maxCharsPerLine)}…`;
+    return [line1, null];
+  }
+
+  const rest = words.slice(idx).join(' ');
+  if (!rest) return [line1, null];
+  const line2 = rest.length > maxCharsPerLine ? `${rest.slice(0, maxCharsPerLine - 1).trimEnd()}…` : rest;
+  return [line1, line2];
 }
 
 function computeZoneBox(
   nodes: XRayNode[],
   layout: GraphLayoutResult,
-  padX = 28,
+  padX = 22,
   padTop = 44,
-  padBottom = 26,
+  padBottom = 22,
 ) {
   let minX = Infinity;
   let minY = Infinity;
@@ -105,7 +143,14 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
 
   const [isPanning, setIsPanning] = useState(false);
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const panStart = useRef<{ pointerId: number; x: number; y: number; tx: number; ty: number; active: boolean } | null>(null);
+  const panStart = useRef<{
+    pointerId: number;
+    x: number;
+    y: number;
+    tx: number;
+    ty: number;
+    active: boolean;
+  } | null>(null);
   const fittedKeyRef = useRef<string>('');
 
   const fitToView = useCallback(() => {
@@ -114,19 +159,20 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
     const rect = container.getBoundingClientRect();
     if (rect.width < 20 || rect.height < 20) return;
 
-    const padX = 56;
-    const padY = 64;
+    const padX = 16;
+    const padTop = 50;
+    const padBottom = 46;
     const availW = Math.max(120, rect.width - padX * 2);
-    const availH = Math.max(120, rect.height - padY * 2);
+    const availH = Math.max(120, rect.height - padTop - padBottom);
     const scale = Math.min(
-      1.35,
-      Math.max(0.24, Math.min(availW / layout.bounds.width, availH / layout.bounds.height)),
+      1.25,
+      Math.max(0.32, Math.min(availW / layout.bounds.width, availH / layout.bounds.height)),
     );
 
     const graphMidX = (layout.bounds.minX + layout.bounds.maxX) / 2;
     const graphMidY = (layout.bounds.minY + layout.bounds.maxY) / 2;
     const tx = rect.width / 2 - graphMidX * scale;
-    const ty = rect.height / 2 - graphMidY * scale;
+    const ty = padTop + availH / 2 - graphMidY * scale;
     setTransform({ x: tx, y: ty, k: scale });
   }, [canvasContainerRef, layout]);
 
@@ -154,7 +200,7 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
     const my = e.clientY - rect.top;
     const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
     setTransform((prev) => {
-      const nextK = Math.min(2.6, Math.max(0.2, prev.k * factor));
+      const nextK = Math.min(2.6, Math.max(0.22, prev.k * factor));
       const ratio = nextK / prev.k;
       return {
         k: nextK,
@@ -216,7 +262,7 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
     const cx = rect.width / 2;
     const cy = rect.height / 2;
     setTransform((prev) => {
-      const nextK = Math.min(2.6, Math.max(0.18, prev.k * factor));
+      const nextK = Math.min(2.6, Math.max(0.22, prev.k * factor));
       const ratio = nextK / prev.k;
       return { k: nextK, x: cx - (cx - prev.x) * ratio, y: cy - (cy - prev.y) * ratio };
     });
@@ -234,49 +280,46 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
 
   const hasCircuit = Boolean(activeCircuit);
   const isCriticalActive = activeCircuit?.kind === 'critical_path';
-  const activeAccentHex = isCriticalActive ? '#5b3df5' : '#1a9b4b';
-  const activeAccentDeep = isCriticalActive ? '#4328c9' : '#127135';
-  const activeAccentSoft = isCriticalActive ? 'var(--critical-soft)' : 'var(--signal-soft)';
+  const activeAccentHex = isCriticalActive ? ATLAS_PALETTE.critical : ATLAS_PALETTE.signal;
+  const activeAccentDeep = isCriticalActive ? ATLAS_PALETTE.criticalDeep : ATLAS_PALETTE.signalDeep;
 
   return (
     <div ref={canvasContainerRef} className="canvas-pane">
       {/* Top-Left Stratum / Scope Controls */}
       <div className="canvas-hud-top-left">
         <div className="stratum-pill">
-          <Layers size={13} />
+          <Layers size={13} strokeWidth={1.9} className="stratum-icon" />
           {projection.isCircuitIsolated && activeCircuit ? (
             <>
-              <span>
-                {isCriticalActive ? 'Critical Path View:' : 'Circuit View:'}{' '}
-                <strong>{activeCircuit.name}</strong> ({projection.visibleNodes.length} concepts)
+              <span className="stratum-copy">
+                {isCriticalActive ? 'Critical Path:' : 'Path:'}{' '}
+                <strong>{activeCircuit.name}</strong> ({projection.visibleNodes.length})
               </span>
               <button
                 id="exit-circuit-isolate-btn"
                 type="button"
-                className="seg-btn active"
-                style={{ height: 22, padding: '0 8px', fontSize: 11 }}
+                className="stratum-action-btn"
                 onClick={onToggleIsolateCircuit}
               >
-                Back to Full Map
+                Full Map
               </button>
             </>
           ) : (
             <>
-              <span>
-                Showing <strong>{projection.visibleNodes.length}</strong>{' '}
+              <span className="stratum-copy">
+                <strong>{projection.visibleNodes.length}</strong>{' '}
                 {isRootScope
                   ? rootStratum === 'packages'
                     ? 'layers'
                     : 'concepts'
-                  : `sections of ${projection.scopeNode.name}`}
+                  : `sections in ${projection.scopeNode.name}`}
               </span>
               {isRootScope && (
-                <div className="segmented" style={{ padding: 1 }}>
+                <div className="segmented segmented-compact">
                   <button
                     id="stratum-packages-btn"
                     type="button"
                     className={`seg-btn ${rootStratum === 'packages' ? 'active' : ''}`}
-                    style={{ height: 21, padding: '0 7px', fontSize: 11 }}
                     onClick={() => onChangeRootStratum('packages')}
                   >
                     Layers
@@ -285,7 +328,6 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
                     id="stratum-files-btn"
                     type="button"
                     className={`seg-btn ${rootStratum === 'files' ? 'active' : ''}`}
-                    style={{ height: 21, padding: '0 7px', fontSize: 11 }}
                     onClick={() => onChangeRootStratum('files')}
                   >
                     Concepts
@@ -296,20 +338,12 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
                 <button
                   id="isolate-circuit-btn"
                   type="button"
-                  className="seg-btn"
-                  style={{
-                    height: 22,
-                    padding: '0 8px',
-                    fontSize: 11,
-                    background: activeAccentSoft,
-                    color: activeAccentDeep,
-                    fontWeight: 600,
-                  }}
+                  className={`stratum-isolate-btn ${isCriticalActive ? 'is-critical' : 'is-signal'}`}
                   onClick={onToggleIsolateCircuit}
                   title="Isolate just the concepts in this active path"
                 >
-                  <Focus size={12} />
-                  Isolate {activeCircuit.nodeIds.length} Concepts
+                  <Focus size={12} strokeWidth={2} />
+                  <span>Isolate {activeCircuit.nodeIds.length}</span>
                 </button>
               )}
             </>
@@ -334,44 +368,44 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
             viewBox="0 0 10 10"
             refX="8"
             refY="5"
-            markerWidth="5.5"
-            markerHeight="5.5"
+            markerWidth="5.2"
+            markerHeight="5.2"
             orient="auto-start-reverse"
           >
-            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#9da7ae" />
+            <path d="M 1.2 1.8 L 8.5 5 L 1.2 8.2 z" fill={ATLAS_PALETTE.borderStrong} />
           </marker>
           <marker
             id="arrow-signal"
             viewBox="0 0 10 10"
             refX="8"
             refY="5"
-            markerWidth="6"
-            markerHeight="6"
+            markerWidth="5.8"
+            markerHeight="5.8"
             orient="auto-start-reverse"
           >
-            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1a9b4b" />
+            <path d="M 1.2 1.8 L 8.5 5 L 1.2 8.2 z" fill={ATLAS_PALETTE.signal} />
           </marker>
           <marker
             id="arrow-critical"
             viewBox="0 0 10 10"
             refX="8"
             refY="5"
-            markerWidth="6.2"
-            markerHeight="6.2"
+            markerWidth="5.8"
+            markerHeight="5.8"
             orient="auto-start-reverse"
           >
-            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#5b3df5" />
+            <path d="M 1.2 1.8 L 8.5 5 L 1.2 8.2 z" fill={ATLAS_PALETTE.critical} />
           </marker>
           <marker
             id="arrow-active"
             viewBox="0 0 10 10"
             refX="8"
             refY="5"
-            markerWidth="6"
-            markerHeight="6"
+            markerWidth="5.8"
+            markerHeight="5.8"
             orient="auto-start-reverse"
           >
-            <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0e5862" />
+            <path d="M 1.2 1.8 L 8.5 5 L 1.2 8.2 z" fill={ATLAS_PALETTE.atlas} />
           </marker>
         </defs>
 
@@ -385,10 +419,10 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
               (n) => n.tags.includes('layer:0') || n.tags.includes('layer:1') || n.tags.includes('horizon'),
             );
             const foundBox = foundationNodes.length > 0
-              ? computeZoneBox(foundationNodes, layout, 34, 68, 34)
+              ? computeZoneBox(foundationNodes, layout, 22, 46, 22)
               : null;
             const projBox = projectNodes.length > 0
-              ? computeZoneBox(projectNodes, layout, 42, 78, 56)
+              ? computeZoneBox(projectNodes, layout, 26, 52, 38)
               : null;
 
             return (
@@ -400,25 +434,19 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
                       y={foundBox.y}
                       width={foundBox.width}
                       height={foundBox.height}
-                      rx={26}
-                      ry={26}
-                      fill="rgba(107, 122, 133, 0.042)"
-                      stroke="rgba(107, 122, 133, 0.3)"
-                      strokeWidth={2.4}
-                      strokeDasharray="10 8"
+                      rx={16}
+                      ry={16}
+                      fill="rgba(80, 91, 103, 0.032)"
+                      stroke="rgba(80, 91, 103, 0.24)"
+                      strokeWidth={1.6}
+                      strokeDasharray="7 6"
                     />
                     <text
-                      x={foundBox.x + 18}
-                      y={foundBox.y + 38}
-                      style={{
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: 18,
-                        fontWeight: 700,
-                        letterSpacing: '0.06em',
-                        fill: 'rgba(84, 98, 110, 0.78)',
-                      }}
+                      x={foundBox.x + 14}
+                      y={foundBox.y + 26}
+                      className="zone-label zone-label-muted"
                     >
-                      START · FOUNDATIONS
+                      START · FOUNDATIONS (L4)
                     </text>
                   </g>
                 )}
@@ -430,49 +458,25 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
                       y={projBox.y}
                       width={projBox.width}
                       height={projBox.height}
-                      rx={30}
-                      ry={30}
-                      fill="rgba(14, 88, 98, 0.055)"
-                      stroke="rgba(14, 88, 98, 0.34)"
-                      strokeWidth={3}
-                      strokeDasharray="14 10"
-                    />
-                    {/* Crisp architectural top badge inside the project boundary */}
-                    <rect
-                      x={projBox.x + 20}
-                      y={projBox.y + 14}
-                      width={Math.min(projBox.width - 40, 520)}
-                      height={42}
-                      rx={10}
-                      fill="rgba(14, 88, 98, 0.1)"
-                      stroke="rgba(14, 88, 98, 0.24)"
-                      strokeWidth={1.6}
+                      rx={18}
+                      ry={18}
+                      fill="rgba(13, 90, 100, 0.04)"
+                      stroke="rgba(13, 90, 100, 0.28)"
+                      strokeWidth={1.8}
+                      strokeDasharray="8 6"
                     />
                     <text
-                      x={projBox.x + 36}
-                      y={projBox.y + 42}
-                      style={{
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: 20,
-                        fontWeight: 700,
-                        letterSpacing: '0.07em',
-                        fill: 'rgba(14, 88, 98, 0.9)',
-                      }}
+                      x={projBox.x + 18}
+                      y={projBox.y + 30}
+                      className="zone-label zone-label-atlas"
                     >
                       PROXIMA VIII · PROJECT SCOPE (L1 → L0)
                     </text>
-                    {/* Understated watermark stamp in the lower-right corner */}
                     <text
-                      x={projBox.x + projBox.width - 28}
-                      y={projBox.y + projBox.height - 22}
+                      x={projBox.x + projBox.width - 20}
+                      y={projBox.y + projBox.height - 14}
                       textAnchor="end"
-                      style={{
-                        fontFamily: 'var(--font-sans)',
-                        fontSize: 56,
-                        fontWeight: 800,
-                        letterSpacing: '0.12em',
-                        fill: 'rgba(14, 88, 98, 0.085)',
-                      }}
+                      className="zone-watermark"
                     >
                       PROXIMA VIII
                     </text>
@@ -482,28 +486,22 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
                 {foundBox && projBox && (
                   <g>
                     <line
-                      x1={foundBox.x + foundBox.width + 36}
-                      y1={Math.max(foundBox.y + foundBox.height, projBox.y + projBox.height) + 46}
-                      x2={projBox.x - 36}
-                      y2={Math.max(foundBox.y + foundBox.height, projBox.y + projBox.height) + 46}
-                      stroke="rgba(107, 122, 133, 0.36)"
-                      strokeWidth={2.2}
-                      strokeDasharray="8 7"
+                      x1={foundBox.x + foundBox.width + 24}
+                      y1={Math.max(foundBox.y + foundBox.height, projBox.y + projBox.height) + 32}
+                      x2={projBox.x - 24}
+                      y2={Math.max(foundBox.y + foundBox.height, projBox.y + projBox.height) + 32}
+                      stroke="rgba(80, 91, 103, 0.3)"
+                      strokeWidth={1.6}
+                      strokeDasharray="6 5"
                       markerEnd="url(#arrow-default)"
                     />
                     <text
                       x={(foundBox.x + foundBox.width + projBox.x) / 2}
-                      y={Math.max(foundBox.y + foundBox.height, projBox.y + projBox.height) + 32}
+                      y={Math.max(foundBox.y + foundBox.height, projBox.y + projBox.height) + 22}
                       textAnchor="middle"
-                      style={{
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: 20,
-                        fontWeight: 600,
-                        letterSpacing: '0.07em',
-                        fill: 'rgba(84, 98, 110, 0.72)',
-                      }}
+                      className="zone-flow-label"
                     >
-                      PREREQUISITE CLIMB · FOUNDATIONS → PROJECT HORIZON
+                      PREREQUISITE PROGRESSION · FOUNDATIONS → HORIZON
                     </text>
                   </g>
                 )}
@@ -511,7 +509,7 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
             );
           })()}
 
-          {/* Ghost Boundary Lane Headers when drilled in (Left = Prerequisites, Right = Unlocks/Parents) */}
+          {/* Ghost Boundary Lane Headers when drilled in */}
           {layout && projection.ghostOut.length > 0 && (() => {
             const positions = projection.ghostOut
               .map((g) => layout.nodes.get(g.id))
@@ -520,19 +518,8 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
             const minTopY = Math.min(...positions.map((p) => p.y - p.height / 2));
             const avgX = positions.reduce((s, p) => s + p.x, 0) / positions.length;
             return (
-              <text
-                x={avgX}
-                y={minTopY - 14}
-                textAnchor="middle"
-                style={{
-                  fontSize: 10,
-                  fontWeight: 700,
-                  letterSpacing: '0.07em',
-                  fill: '#76808f',
-                  textTransform: 'uppercase',
-                }}
-              >
-                Prerequisites (Foundations)
+              <text x={avgX} y={minTopY - 12} textAnchor="middle" className="ghost-lane-label">
+                PREREQUISITES
               </text>
             );
           })()}
@@ -545,19 +532,8 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
             const minTopY = Math.min(...positions.map((p) => p.y - p.height / 2));
             const avgX = positions.reduce((s, p) => s + p.x, 0) / positions.length;
             return (
-              <text
-                x={avgX}
-                y={minTopY - 14}
-                textAnchor="middle"
-                style={{
-                  fontSize: 10,
-                  fontWeight: 700,
-                  letterSpacing: '0.07em',
-                  fill: '#76808f',
-                  textTransform: 'uppercase',
-                }}
-              >
-                Unlocks / Parents
+              <text x={avgX} y={minTopY - 12} textAnchor="middle" className="ghost-lane-label">
+                UNLOCKS
               </text>
             );
           })()}
@@ -577,7 +553,7 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
                 (hasCircuit && !isCircuit && !isSelected && !isFocusEdge) ||
                 (Boolean(focusId) && !isFocusEdge && !isCircuit && !isSelected);
 
-              const strokeW = Math.min(5.0, 1.3 + Math.log2(1 + edge.weight) * 1.0);
+              const strokeW = Math.min(3.8, 1.2 + Math.log2(1 + edge.weight) * 0.8);
               const marker = isCircuit
                 ? isCriticalActive
                   ? 'url(#arrow-critical)'
@@ -610,40 +586,34 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
                     ]
                       .filter(Boolean)
                       .join(' ')}
-                    strokeWidth={isCircuit ? Math.max(2.4, strokeW) : strokeW}
-                    strokeOpacity={isCircuit ? 0.96 : edge.isGhostEdge ? 0.55 : 0.65}
+                    strokeWidth={isCircuit ? Math.max(2.1, strokeW) : strokeW}
+                    strokeOpacity={isCircuit ? 0.92 : edge.isGhostEdge ? 0.52 : 0.62}
                     markerEnd={marker}
                     onClick={(ev) => {
                       ev.stopPropagation();
                       onSelectEdge(edge);
                     }}
                   />
-                  {isCircuit && (
-                    <path
-                      d={routed.path}
-                      className={isCriticalActive ? 'edge-pulse critical-pulse' : 'edge-pulse'}
-                    />
-                  )}
                   {(isSelected || (edge.weight >= 3 && !dimmed)) && (
                     <g transform={`translate(${routed.midX.toFixed(1)}, ${routed.midY.toFixed(1)})`}>
                       <rect
-                        x={-18}
+                        x={-16}
                         y={-9}
-                        width={36}
+                        width={32}
                         height={18}
-                        rx={9}
-                        fill="#ffffff"
-                        stroke={isCircuit ? activeAccentHex : '#cfc9bc'}
+                        rx={5}
+                        fill={ATLAS_PALETTE.bgSurface}
+                        stroke={isCircuit ? activeAccentHex : ATLAS_PALETTE.borderDefault}
                         strokeWidth={1}
                       />
                       <text
                         textAnchor="middle"
-                        dy="3.5"
+                        dy="3.4"
                         style={{
                           fontFamily: 'var(--font-mono)',
                           fontSize: 9.5,
                           fontWeight: 600,
-                          fill: isCircuit ? activeAccentDeep : '#495360',
+                          fill: isCircuit ? activeAccentDeep : ATLAS_PALETTE.inkSecondary,
                           pointerEvents: 'none',
                         }}
                       >
@@ -655,7 +625,7 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
               );
             })}
 
-          {/* Ghost Boundary Port Nodes (ghostOut on LEFT = prereq, ghostIn on RIGHT = parent/unlocks) */}
+          {/* Ghost Boundary Port Nodes */}
           {layout &&
             [...projection.ghostOut, ...projection.ghostIn].map((ghost) => {
               const pos = layout.nodes.get(ghost.id);
@@ -675,35 +645,16 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
                   <circle
                     cx={isPrereqLeft ? pos.width : 0}
                     cy={pos.height / 2}
-                    r={4}
-                    fill="#ffffff"
-                    stroke="#6b7a85"
-                    strokeWidth={1.5}
+                    r={3.2}
+                    fill={ATLAS_PALETTE.bgSurface}
+                    stroke={ATLAS_PALETTE.inkMuted}
+                    strokeWidth={1.4}
                   />
-                  <text
-                    x={10}
-                    y={16}
-                    style={{
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: 10.5,
-                      fontWeight: 600,
-                      fill: '#2c3844',
-                      pointerEvents: 'none',
-                    }}
-                  >
-                    {ghost.node.name.length > 18 ? ghost.node.name.slice(0, 17) + '…' : ghost.node.name}
+                  <text x={10} y={17} className="ghost-title">
+                    {ghost.node.name.length > 20 ? `${ghost.node.name.slice(0, 19)}…` : ghost.node.name}
                   </text>
-                  <text
-                    x={10}
-                    y={29}
-                    style={{
-                      fontFamily: 'var(--font-sans)',
-                      fontSize: 9.5,
-                      fill: '#76808f',
-                      pointerEvents: 'none',
-                    }}
-                  >
-                    {isPrereqLeft ? 'prereq' : 'unlocks'} · {ghost.weight} link{ghost.weight > 1 ? 's' : ''}
+                  <text x={10} y={31} className="ghost-sub">
+                    {isPrereqLeft ? 'Prereq' : 'Unlocks'} · {ghost.weight} {ghost.weight === 1 ? 'link' : 'links'}
                   </text>
                 </g>
               );
@@ -728,7 +679,9 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
                 (hasCircuit && !isCircuitNode && !isSelected && !isContextTarget && !focusNeighbors.has(node.id)) ||
                 (Boolean(focusId) && !focusNeighbors.has(node.id) && !isCircuitNode && !isSelected && !isContextTarget);
 
-              const fill = getDepthColor(node.metrics.depth);
+              const depthColor = getDepthColor(node.metrics.depth);
+              const layerBadge = extractLayerBadge(node);
+              const [line1, line2] = wrapCardTitle(node.name, 21);
 
               return (
                 <g
@@ -762,61 +715,67 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
                   onMouseLeave={() => onHoverNode(null)}
                 >
                   <rect width={pos.width} height={pos.height} className="schematic-card" />
-                  <rect x={0} y={0} width={5.5} height={pos.height} rx={2.5} fill={fill} />
+
+                  {/* Subtle architectural ports */}
                   <circle
                     cx={0}
                     cy={pos.height / 2}
-                    r={3.5}
-                    fill="#ffffff"
-                    stroke={isCircuitNode ? activeAccentHex : '#8d99a3'}
-                    strokeWidth={1.5}
+                    r={3}
+                    fill={ATLAS_PALETTE.bgSurface}
+                    stroke={isCircuitNode ? activeAccentHex : ATLAS_PALETTE.borderStrong}
+                    strokeWidth={1.35}
                   />
                   <circle
                     cx={pos.width}
                     cy={pos.height / 2}
-                    r={3.5}
-                    fill="#ffffff"
-                    stroke={isCircuitNode ? activeAccentHex : '#8d99a3'}
-                    strokeWidth={1.5}
+                    r={3}
+                    fill={ATLAS_PALETTE.bgSurface}
+                    stroke={isCircuitNode ? activeAccentHex : ATLAS_PALETTE.borderStrong}
+                    strokeWidth={1.35}
                   />
 
-                  <text
-                    x={14}
-                    y={23}
-                    style={{
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: 11.5,
-                      fontWeight: 600,
-                      fill: '#15191f',
-                      pointerEvents: 'none',
-                    }}
-                  >
-                    {node.name.length > 22 ? node.name.slice(0, 21) + '…' : node.name}
+                  {/* Top metadata row: Stratum dot + Lx tag + quiet meta (replaces harsh side stripe) */}
+                  <circle cx={13} cy={14} r={3.5} fill={depthColor} />
+                  <text x={22} y={17.5} className="card-stratum-tag">
+                    {layerBadge}
                   </text>
-                  <text
-                    x={14}
-                    y={41}
-                    style={{
-                      fontFamily: 'var(--font-sans)',
-                      fontSize: 10,
-                      fill: '#76808f',
-                      pointerEvents: 'none',
-                    }}
-                  >
-                    {formatNodeSublabel(node)} · ←{node.metrics.fanOut} →{node.metrics.fanIn}
+                  <text x={42} y={17.5} className="card-meta-tag">
+                    {formatNodeMeta(node)}
                   </text>
 
+                  {/* 1- or 2-line IBM Plex Sans concept title */}
+                  {line2 ? (
+                    <>
+                      <text x={11} y={37} className="card-title-sans">
+                        {line1}
+                      </text>
+                      <text x={11} y={53} className="card-title-sans">
+                        {line2}
+                      </text>
+                    </>
+                  ) : (
+                    <text x={11} y={44} className="card-title-sans">
+                      {line1}
+                    </text>
+                  )}
+
+                  {/* Step badge (quiet refined index on active path) */}
                   {stepNum !== undefined && (
                     <g transform={`translate(${pos.width - 14}, 14)`}>
-                      <circle r={10} fill={activeAccentHex} stroke="#ffffff" strokeWidth={1.6} />
+                      <circle
+                        r={9.5}
+                        fill={isSelected ? activeAccentHex : ATLAS_PALETTE.bgSurface}
+                        stroke={activeAccentHex}
+                        strokeWidth={1.5}
+                      />
                       <text
                         textAnchor="middle"
-                        dy="3.4"
+                        dy="3.3"
                         style={{
                           fontFamily: 'var(--font-mono)',
-                          fontSize: 10,
+                          fontSize: 9.5,
                           fontWeight: 700,
-                          fill: '#ffffff',
+                          fill: isSelected ? ATLAS_PALETTE.bgSurface : activeAccentDeep,
                           pointerEvents: 'none',
                         }}
                       >
@@ -825,32 +784,32 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
                     </g>
                   )}
 
+                  {/* Spine badge when Dominator highlight is on and not occluded by step index */}
                   {isDominator && stepNum === undefined && (
-                    <rect
-                      x={pos.width - 48}
-                      y={8}
-                      width={38}
-                      height={15}
-                      rx={3.5}
-                      fill="#fdf2e5"
-                      stroke="rgba(184,97,20,0.4)"
-                    />
-                  )}
-                  {isDominator && stepNum === undefined && (
-                    <text
-                      x={pos.width - 29}
-                      y={18.5}
-                      textAnchor="middle"
-                      style={{
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: 8.5,
-                        fontWeight: 700,
-                        fill: '#b86114',
-                        pointerEvents: 'none',
-                      }}
-                    >
-                      SPINE
-                    </text>
+                    <g transform={`translate(${pos.width - 44}, 7)`}>
+                      <rect
+                        width={36}
+                        height={15}
+                        rx={4}
+                        fill={ATLAS_PALETTE.dominatorSoft}
+                        stroke={ATLAS_PALETTE.dominatorBorder}
+                        strokeWidth={1}
+                      />
+                      <text
+                        x={18}
+                        y={10.5}
+                        textAnchor="middle"
+                        style={{
+                          fontFamily: 'var(--font-mono)',
+                          fontSize: 8.5,
+                          fontWeight: 700,
+                          fill: ATLAS_PALETTE.dominator,
+                          pointerEvents: 'none',
+                        }}
+                      >
+                        SPINE
+                      </text>
+                    </g>
                   )}
                 </g>
               );
@@ -864,17 +823,18 @@ export const GraphCanvas: React.FC<GraphCanvasProps> = ({
           <div className="legend-hints">
             <span className="legend-dot">
               <span className="legend-swatch" style={{ background: 'var(--critical)' }} />
-              Critical Path (L3)
+              Critical Path
             </span>
             <span className="legend-dot">
               <span className="legend-swatch" style={{ background: 'var(--signal)' }} />
               Sub-Circuit
             </span>
             <span className="legend-dot">
-              <span className="legend-swatch" style={{ background: 'var(--dominator)' }} />
+              <span className="legend-swatch" style={{ background: 'var(--dominator-accent)' }} />
               Spine
             </span>
-            <span className="legend-dot" style={{ color: 'var(--ink-muted)' }}>
+            <span className="legend-divider" aria-hidden="true" />
+            <span className="legend-dot legend-hint-muted">
               <ZoomIn size={11} /> Dbl-click drill · Right-click menu
             </span>
           </div>
